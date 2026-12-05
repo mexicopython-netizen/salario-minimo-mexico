@@ -41,3 +41,20 @@ test('el script de la app se evalúa sin DOM y expone CONFIG de México', () => 
   assert.equal(app.CONFIG.monedaISO, 'MXN');
   assert.ok(Object.isFrozen(app.CONFIG));
 });
+
+test('expone las 8 funciones nombradas obligatorias del contrato', () => {
+  const app = loadApp();
+  const required = [
+    'enrichData',
+    'filterData',
+    'renderTable',
+    'renderTotals',
+    'renderCharts',
+    'renderConclusions',
+    'exportCSV',
+    'renderAll'
+  ];
+  for (const fnName of required) {
+    assert.equal(typeof app[fnName], 'function', `falta la función ${fnName}`);
+  }
+});

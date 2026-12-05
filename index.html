@@ -993,7 +993,7 @@
         </div>
       </div>
 
-      <div id="fuente-popover" class="source-popover" role="dialog" aria-labelledby="fuente-popover-titulo" hidden>
+      <div id="fuente-popover" class="source-popover" role="region" aria-labelledby="fuente-popover-titulo" hidden>
         <div class="popover-header">
           <strong id="fuente-popover-titulo">Fuente de columna</strong>
           <button type="button" id="btn-cerrar-popover" class="btn btn-ghost btn-sm" aria-label="Cerrar detalle de fuente">✕</button>
@@ -1388,7 +1388,13 @@
       }
 
       document.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Escape' && !panelNota.hidden) {
+        if (ev.key !== 'Escape') return;
+        const pop = document.getElementById('fuente-popover');
+        if (pop && !pop.hidden) {
+          closeSourcePopover(true);
+          return;
+        }
+        if (!panelNota.hidden) {
           setMethodologyOpen(false, true);
         }
       });
@@ -1578,7 +1584,8 @@
         soloPerdidaNominal: false,
         searchQuery: ''
       },
-      activeSourceBtn: null
+      activeSourceBtn: null,
+      searchTimerId: null
     };
 
     /** Ordena filas manteniendo valores nulos/vacíos siempre al final. Puro. */
@@ -1745,6 +1752,7 @@
       const wrapEl = document.getElementById('tabla-wrap');
       if (!thead || !tbody) return;
 
+      closeSourcePopover(false);
       const sorted = sortRows(rows, appState.sortKey, appState.sortDir, CONFIG.locale);
       const headRow = document.createElement('tr');
 
@@ -1752,7 +1760,9 @@
         const th = document.createElement('th');
         th.setAttribute('scope', 'col');
         const isSorted = appState.sortKey === col.key;
-        th.setAttribute('aria-sort', isSorted ? (appState.sortDir === 'desc' ? 'descending' : 'ascending') : 'none');
+        if (isSorted) {
+          th.setAttribute('aria-sort', appState.sortDir === 'desc' ? 'descending' : 'ascending');
+        }
 
         const inner = document.createElement('div');
         inner.className = 'th-inner';
@@ -1779,6 +1789,7 @@
         infoBtn.className = 'info-btn';
         infoBtn.textContent = 'i';
         infoBtn.setAttribute('aria-label', `Fuente y fórmula de ${col.label}`);
+        infoBtn.setAttribute('aria-controls', 'fuente-popover');
         infoBtn.setAttribute('aria-expanded', 'false');
         infoBtn.addEventListener('click', (ev) => {
           ev.stopPropagation();
@@ -1868,6 +1879,10 @@
     }
 
     function resetAllFilters() {
+      if (appState.searchTimerId !== null) {
+        clearTimeout(appState.searchTimerId);
+        appState.searchTimerId = null;
+      }
       appState.filters = {
         anioMin: CONFIG.anioInicio,
         anioMax: CONFIG.anioFin,
@@ -2823,9 +2838,6 @@
       if (btnCerrarPop) {
         btnCerrarPop.addEventListener('click', () => closeSourcePopover(true));
       }
-      document.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Escape') closeSourcePopover(true);
-      });
       document.addEventListener('click', (ev) => {
         const pop = document.getElementById('fuente-popover');
         if (pop && !pop.hidden && !pop.contains(ev.target)) {
@@ -2835,10 +2847,12 @@
 
       const searchInput = document.getElementById('input-buscar');
       if (searchInput) {
-        let timerId = null;
         searchInput.addEventListener('input', () => {
-          clearTimeout(timerId);
-          timerId = setTimeout(() => {
+          if (appState.searchTimerId !== null) {
+            clearTimeout(appState.searchTimerId);
+          }
+          appState.searchTimerId = setTimeout(() => {
+            appState.searchTimerId = null;
             appState.filters.searchQuery = searchInput.value;
             appState.page = 1;
             renderAll();

@@ -135,4 +135,4 @@ Convención: cada tarea = 1 commit semántico. `[T]` = se escribe primero el tes
 
 ### Checkpoint D → Fase 3 (Strix)
 - [x] Suite automatizada (unitaria + integración DOM, 44/44) en verde · Git limpio · `graphify update .` actualizado
-- [ ] Revisión visual del usuario en `index.html` (Chrome/Firefox) y confirmación explícita antes de abrir Docker para Fase 3
+- [x] Revisión visual del usuario en `index.html` (Chrome/Firefox) y confirmación explícita antes de abrir Docker para Fase 3

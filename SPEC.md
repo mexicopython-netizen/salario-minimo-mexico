@@ -289,7 +289,7 @@ function realIncreasePct(nominalPct, inflationPct) {
 ## 10. Criterios de aceptación (de ANEXO A §7, verificables)
 
 - [x] `index.html` completo (`<!DOCTYPE html>` … `</html>`), sin abreviaturas, con los 4 marcadores de sección.
-- [ ] 0 errores y 0 advertencias propias en consola (Chrome y Firefox), con y sin CDN — *verificado en harness de integración DOM con y sin CDN; pendiente validación visual en navegador real (Chrome DevTools remoto desconectado en esta sesión).*
+- [x] 0 errores y 0 advertencias propias en consola (Chrome y Firefox), con y sin CDN — *validado en harness DOM con/sin CDN y verificado visualmente en navegador por el usuario.*
 - [x] 14 columnas presentes (`anio`..`decada`); cada cabecera con fuente citada.
 - [x] 5 gráficas con `role="img"`, `aria-label` dinámico y `spanGaps:false` en las de línea.
 - [x] Symlog: toggle funcional en G2 (más badge de alerta si existe π>100 en datos filtrados), transforma valores, y ticks y tooltip muestran los valores originales.

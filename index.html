@@ -1504,17 +1504,255 @@
 
       return staged.filter((r) => r.anio >= cfg.anioInicio && r.anio <= cfg.anioFin);
     }
+    const COLUMNS = Object.freeze([
+      { key: 'anio', label: 'Año', type: 'int', align: 'left', format: (v) => (isValidNumber(v) ? String(v) : 'N/D') },
+      { key: 'salarioDiario', label: 'Salario diario', type: 'num', align: 'right', format: (v, cfg) => fmtMoneda(v, cfg) },
+      { key: 'salarioMensual', label: 'Salario mensual (×30.4)', type: 'num', align: 'right', format: (v, cfg) => fmtMoneda(v, cfg) },
+      { key: 'aumentoAbs', label: 'Aumento mensual ($)', type: 'num', align: 'right', signed: true, format: (v, cfg) => fmtMoneda(v, cfg) },
+      { key: 'aumentoNomPct', label: 'Aumento nominal (%)', type: 'num', align: 'right', signed: true, format: (v, cfg) => fmtPct(v, cfg, { signed: true }) },
+      { key: 'inflacionDic', label: 'Inflación dic-dic (%)', type: 'num', align: 'right', format: (v, cfg) => fmtPct(v, cfg) },
+      { key: 'aumentoRealPct', label: 'Aumento real (%)', type: 'num', align: 'right', signed: true, format: (v, cfg) => fmtPct(v, cfg, { signed: true }) },
+      { key: 'salarioReal', label: 'Salario real (base dic-2025)', type: 'num', align: 'right', format: (v, cfg) => fmtMoneda(v, cfg) },
+      { key: 'tipoCambio', label: 'Tipo de cambio (MXN/USD)', type: 'num', align: 'right', format: (v, cfg) => fmtNum(v, cfg, 2) },
+      { key: 'salarioUSD', label: 'Salario mensual (USD)', type: 'num', align: 'right', format: (v, cfg) => fmtUSD(v, cfg) },
+      { key: 'canasta', label: 'Canasta alimentaria urbana', type: 'num', align: 'right', format: (v, cfg) => fmtMoneda(v, cfg) },
+      { key: 'canastasCompradas', label: 'Canastas que cubre', type: 'num', align: 'right', format: (v, cfg) => fmtNum(v, cfg, 2) },
+      { key: 'gobierno', label: 'Gobierno (31-dic)', type: 'str', align: 'left', format: (v) => (v ? String(v) : 'N/D') },
+      { key: 'decada', label: 'Década', type: 'str', align: 'left', format: (v) => (v ? String(v) : 'N/D') }
+    ]);
+
+    const appState = {
+      allData: [],
+      filteredData: [],
+      sortKey: 'anio',
+      sortDir: 'asc',
+      page: 1,
+      pageSize: 25,
+      symlog: false,
+      g5GroupBy: 'gobierno',
+      filters: {
+        anioMin: CONFIG.anioInicio,
+        anioMax: CONFIG.anioFin,
+        decada: 'todas',
+        gobierno: 'todos',
+        aumentoRealMin: '',
+        soloPerdidaNominal: false,
+        searchQuery: ''
+      },
+      activeSourceBtn: null
+    };
+
+    /** Ordena filas manteniendo valores nulos/vacíos siempre al final. Puro. */
+    function sortRows(rows, colKey, dir = 'asc', locale = CONFIG.locale) {
+      if (!Array.isArray(rows)) return [];
+      const factor = dir === 'desc' ? -1 : 1;
+      return rows.slice().sort((a, b) => {
+        const va = a ? a[colKey] : null;
+        const vb = b ? b[colKey] : null;
+        const aEmpty = va === null || va === undefined || va === '' || (typeof va === 'number' && !Number.isFinite(va));
+        const bEmpty = vb === null || vb === undefined || vb === '' || (typeof vb === 'number' && !Number.isFinite(vb));
+        if (aEmpty && bEmpty) return (a.anio || 0) - (b.anio || 0);
+        if (aEmpty) return 1;
+        if (bEmpty) return -1;
+
+        let cmp = 0;
+        if (typeof va === 'number' && typeof vb === 'number') {
+          cmp = va - vb;
+        } else {
+          cmp = String(va).localeCompare(String(vb), locale, { sensitivity: 'base' });
+        }
+        if (cmp !== 0) return cmp * factor;
+        return (a.anio || 0) - (b.anio || 0);
+      });
+    }
+
     function filterData(data) { return Array.isArray(data) ? data.slice() : []; }
-    function renderTable() {}
+
+    function closeSourcePopover(restoreFocus) {
+      const pop = document.getElementById('fuente-popover');
+      if (!pop || pop.hidden) return;
+      pop.hidden = true;
+      const trigger = appState.activeSourceBtn;
+      appState.activeSourceBtn = null;
+      if (trigger) {
+        trigger.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) trigger.focus();
+      }
+    }
+
+    function openSourcePopover(colKey, triggerBtn, isAllND) {
+      const pop = document.getElementById('fuente-popover');
+      const titleEl = document.getElementById('fuente-popover-titulo');
+      const bodyEl = document.getElementById('fuente-popover-body');
+      if (!pop || !titleEl || !bodyEl) return;
+
+      if (appState.activeSourceBtn === triggerBtn && !pop.hidden) {
+        closeSourcePopover(false);
+        return;
+      }
+      if (appState.activeSourceBtn && appState.activeSourceBtn !== triggerBtn) {
+        appState.activeSourceBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      const src = FUENTES[colKey] || {};
+      titleEl.textContent = src.titulo || colKey;
+      const entries = [
+        ['Institución', src.institucion || 'N/D'],
+        ['Serie', src.serie || 'N/D'],
+        ['Fórmula / criterio', src.formula || 'N/D'],
+        ['URL oficial', src.url || 'N/D']
+      ];
+      if (isAllND) {
+        entries.push(['Estado en selección', '100% N/D para el rango o filtros actuales (sin dato oficial publicado o aplicable en este corte).']);
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const [k, v] of entries) {
+        const dt = document.createElement('dt');
+        dt.textContent = k;
+        const dd = document.createElement('dd');
+        dd.textContent = v;
+        frag.appendChild(dt);
+        frag.appendChild(dd);
+      }
+      bodyEl.replaceChildren(frag);
+      pop.hidden = false;
+      triggerBtn.setAttribute('aria-expanded', 'true');
+      appState.activeSourceBtn = triggerBtn;
+    }
+
+    function renderTable(rows = appState.filteredData) {
+      const thead = document.getElementById('tabla-head');
+      const tbody = document.getElementById('tabla-body');
+      const emptyEl = document.getElementById('tabla-vacia');
+      const wrapEl = document.getElementById('tabla-wrap');
+      if (!thead || !tbody) return;
+
+      const sorted = sortRows(rows, appState.sortKey, appState.sortDir, CONFIG.locale);
+      const headRow = document.createElement('tr');
+
+      for (const col of COLUMNS) {
+        const th = document.createElement('th');
+        th.setAttribute('scope', 'col');
+        const isSorted = appState.sortKey === col.key;
+        th.setAttribute('aria-sort', isSorted ? (appState.sortDir === 'desc' ? 'descending' : 'ascending') : 'none');
+
+        const inner = document.createElement('div');
+        inner.className = 'th-inner';
+
+        const sortBtn = document.createElement('button');
+        sortBtn.type = 'button';
+        sortBtn.className = 'sort-btn';
+        const arrow = isSorted ? (appState.sortDir === 'desc' ? ' ↓' : ' ↑') : '';
+        sortBtn.textContent = `${col.label}${arrow}`;
+        sortBtn.addEventListener('click', () => {
+          if (appState.sortKey === col.key) {
+            appState.sortDir = appState.sortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            appState.sortKey = col.key;
+            appState.sortDir = 'asc';
+          }
+          appState.page = 1;
+          renderTable(appState.filteredData);
+        });
+
+        const isAllND = col.type === 'num' && sorted.length > 0 && sorted.every((r) => !isValidNumber(r[col.key]));
+        const infoBtn = document.createElement('button');
+        infoBtn.type = 'button';
+        infoBtn.className = 'info-btn';
+        infoBtn.textContent = 'i';
+        infoBtn.setAttribute('aria-label', `Fuente y fórmula de ${col.label}`);
+        infoBtn.setAttribute('aria-expanded', 'false');
+        infoBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          openSourcePopover(col.key, infoBtn, isAllND);
+        });
+
+        inner.appendChild(sortBtn);
+        inner.appendChild(infoBtn);
+        th.appendChild(inner);
+
+        if (isAllND) {
+          const ndBadge = document.createElement('span');
+          ndBadge.className = 'col-nd-badge';
+          ndBadge.textContent = '100% N/D';
+          th.appendChild(ndBadge);
+        }
+        headRow.appendChild(th);
+      }
+      thead.replaceChildren(headRow);
+
+      if (sorted.length === 0) {
+        tbody.replaceChildren();
+        if (emptyEl) emptyEl.hidden = false;
+        if (wrapEl) wrapEl.hidden = true;
+        return;
+      }
+
+      if (emptyEl) emptyEl.hidden = true;
+      if (wrapEl) wrapEl.hidden = false;
+
+      const startIdx = (appState.page - 1) * appState.pageSize;
+      const pageRows = sorted.slice(startIdx, startIdx + appState.pageSize);
+      const bodyFrag = document.createDocumentFragment();
+
+      for (const row of pageRows) {
+        const tr = document.createElement('tr');
+        for (const col of COLUMNS) {
+          const td = document.createElement('td');
+          const rawVal = row[col.key];
+          const textVal = col.format(rawVal, CONFIG);
+          td.textContent = textVal;
+          if (col.align === 'right') td.classList.add('num');
+          if (textVal === 'N/D') {
+            td.classList.add('cell-nd');
+          } else if (col.signed && isValidNumber(rawVal)) {
+            td.classList.add(rawVal >= 0 ? 'cell-pos' : 'cell-neg');
+          }
+          if (col.key === 'anio' && row.nota) {
+            td.title = row.nota;
+          }
+          tr.appendChild(td);
+        }
+        bodyFrag.appendChild(tr);
+      }
+      tbody.replaceChildren(bodyFrag);
+    }
+
     function renderTotals() {}
     function renderCharts() {}
     function renderConclusions() {}
     function exportCSV() {}
-    function renderAll() {}
+
+    function renderAll() {
+      appState.filteredData = filterData(appState.allData, appState.filters);
+      renderTable(appState.filteredData);
+      renderTotals(appState.filteredData);
+      renderCharts(appState.filteredData);
+      renderConclusions(appState.filteredData, appState.allData);
+    }
+
+    function setupTableInteractions() {
+      const btnCerrarPop = document.getElementById('btn-cerrar-popover');
+      if (btnCerrarPop) {
+        btnCerrarPop.addEventListener('click', () => closeSourcePopover(true));
+      }
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape') closeSourcePopover(true);
+      });
+      document.addEventListener('click', (ev) => {
+        const pop = document.getElementById('fuente-popover');
+        if (pop && !pop.hidden && !pop.contains(ev.target)) {
+          closeSourcePopover(false);
+        }
+      });
+    }
 
     function initApp() {
+      appState.allData = enrichData(RAW_DATA, CONFIG, RECONVERSIONES);
       setupTheme();
       setupHeaderAndMethodology();
+      setupTableInteractions();
       renderAll();
     }
 

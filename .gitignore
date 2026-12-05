@@ -1,0 +1,17 @@
+# Herramientas de análisis / auditoría
+graphify-out/
+strix_runs/
+
+# Secretos y variables de entorno
+.env*
+
+# Dependencias
+node_modules/
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log

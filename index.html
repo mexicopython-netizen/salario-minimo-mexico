@@ -2480,7 +2480,103 @@
       };
     }
 
-    function renderConclusions() {}
+    function makeConclusionCard(labelText, valueText, detailText) {
+      const card = document.createElement('article');
+      card.className = 'conclusion-card';
+      const label = document.createElement('p');
+      label.className = 'conclusion-label';
+      label.textContent = labelText;
+      const val = document.createElement('p');
+      val.className = 'conclusion-value';
+      val.textContent = valueText;
+      const detail = document.createElement('p');
+      detail.className = 'conclusion-detail';
+      detail.textContent = detailText;
+      card.appendChild(label);
+      card.appendChild(val);
+      card.appendChild(detail);
+      return card;
+    }
+
+    function renderConclusions(filteredRows = appState.filteredData, allRows = appState.allData) {
+      const scopeEl = document.getElementById('conclusiones-alcance');
+      const gridEl = document.getElementById('conclusiones-grid');
+      const warnEl = document.getElementById('conclusiones-avisos');
+      if (!gridEl) return;
+
+      const c = computeConclusions(filteredRows, allRows, CONFIG);
+      if (scopeEl) {
+        if (c.totalYears === 0) {
+          scopeEl.textContent = 'Serie filtrada (0 años)';
+        } else {
+          const kind = c.isFiltered ? 'Serie filtrada' : 'Serie completa';
+          scopeEl.textContent = `${kind} (${c.anioMin}–${c.anioMax}, n=${c.totalYears})`;
+        }
+      }
+
+      const cardsFrag = document.createDocumentFragment();
+      if (c.insufficientData) {
+        cardsFrag.appendChild(
+          makeConclusionCard(
+            'Resumen del periodo',
+            c.message,
+            `Se requieren al menos 2 años con variación real válida (actuales: ${c.validRealYears}).`
+          )
+        );
+      } else {
+        cardsFrag.appendChild(
+          makeConclusionCard(
+            'Mayor aumento real anual',
+            fmtPct(c.maxReal.valor, CONFIG, { signed: true }),
+            `Registrado en el año ${c.maxReal.anio}`
+          )
+        );
+        const minLabel = c.minReal.valor < 0 ? 'Mayor pérdida real anual' : 'Menor variación real anual';
+        cardsFrag.appendChild(
+          makeConclusionCard(
+            minLabel,
+            fmtPct(c.minReal.valor, CONFIG, { signed: true }),
+            `Registrado en el año ${c.minReal.anio}`
+          )
+        );
+        cardsFrag.appendChild(
+          makeConclusionCard(
+            'Aumento real acumulado',
+            fmtPct(c.acumuladoRealPct, CONFIG, { signed: true }),
+            `Producto encadenado sobre ${c.validRealYears} años válidos`
+          )
+        );
+        if (c.maxCanastas && c.minCanastas) {
+          const basketVal = c.maxCanastas.anio === c.minCanastas.anio
+            ? `${fmtNum(c.maxCanastas.valor, CONFIG, 2)} (${c.maxCanastas.anio})`
+            : `${fmtNum(c.minCanastas.valor, CONFIG, 2)} → ${fmtNum(c.maxCanastas.valor, CONFIG, 2)}`;
+          const basketDetail = c.maxCanastas.anio === c.minCanastas.anio
+            ? `Único año con dato LPEI urbano (${c.validBasketYears})`
+            : `Mín. en ${c.minCanastas.anio} / Máx. en ${c.maxCanastas.anio} (n=${c.validBasketYears})`;
+          cardsFrag.appendChild(makeConclusionCard('Canastas alimentarias urbanas', basketVal, basketDetail));
+        } else {
+          cardsFrag.appendChild(
+            makeConclusionCard(
+              'Canastas alimentarias urbanas',
+              'N/D',
+              'Sin datos homogéneos LPEI en el rango seleccionado'
+            )
+          );
+        }
+      }
+      gridEl.replaceChildren(cardsFrag);
+
+      if (warnEl) {
+        const warnFrag = document.createDocumentFragment();
+        for (const msg of c.warnings) {
+          const p = document.createElement('p');
+          p.className = 'warning-note';
+          p.textContent = msg;
+          warnFrag.appendChild(p);
+        }
+        warnEl.replaceChildren(warnFrag);
+      }
+    }
     const CSV_INJECTION_RE = /^(?:[=+\-@\t\r\n\uFF1D\uFF0B\uFF0D\uFF20]|\s+[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/;
 
     /** Escapa y protege celdas CSV según RFC 4180 y mitigación OWASP. Puro. */

@@ -1,6 +1,6 @@
-# Spec: Dashboard Evolución Salario Mínimo [PAÍS] 1988–2026 — V1
+# Spec: Dashboard Evolución Salario Mínimo México 1988–2026 — V1
 
-> Estado: **propuesta — pendiente de aprobación**. No se escribe código hasta aprobar este documento y `tasks/plan.md`.
+> Estado: **Aprobada — en ejecución (Fase 2)**.
 > Especificación funcional de origen: ANEXO A de la solicitud (se resume y precisa aquí; ante conflicto, manda el ANEXO A salvo decisión aprobada en este documento).
 
 ---
@@ -8,7 +8,7 @@
 ## 0. Supuestos (corregir antes de aprobar)
 
 1. **[AÑO ACTUAL] = 2026** (fecha local 2026‑12‑05). Como la inflación dic‑dic de 2026 aún no se publica, ese año queda con inflación, aumento real y salario real = **N/D**.
-2. **[PAÍS] no está definido.** El diseño es paramétrico (bloque `CONFIG`) y la sección 4 compara los perfiles de México, Argentina y Colombia. **La subfase 2.B (datos) no puede empezar sin esta decisión.**
+2. **País aprobado:** **México** (`MXN`, locale `es-MX`, `unidadBase: 'diario'`, `factorDiasMes: 30.4`). Serie principal: Zona A (1988–sep 2015) → Salario Único Nacional (oct 2015–2018) → Zona del Salario Mínimo General (2019–2026). La ZLFN se documenta en notas. Se incluye 1987 como fila ancla oculta para calcular variaciones de 1988.
 3. **Convención anual:** el salario de cada año es el **vigente al 31‑dic**, coherente con la inflación dic‑dic y con el gobierno al 31‑dic. Si hubo varios aumentos en el año, se documentan en `nota` del año, pero no se promedian.
 4. **Moneda de presentación:** todos los montos se expresan en la **moneda vigente en 2026**. Los años previos a una reconversión se dividen entre el factor encadenado.
 5. **Navegadores:** versiones evergreen (Chrome, Edge, Firefox y Safari de los últimos 2 años). Debe funcionar abriendo el archivo con `file://`, sin servidor.
@@ -30,7 +30,7 @@ Un archivo `index.html` autocontenido que permita a analistas, periodistas y est
 | Pieza | Versión / detalle |
 |---|---|
 | HTML5 / CSS3 / JS ES2020 vanilla | Sin frameworks, sin build |
-| Chart.js | **4.6.2**, `https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js`, `crossorigin="anonymous"` + `integrity` SRI (sha384, se calcula en 2.A.1) |
+| Chart.js | **4.6.2**, `https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js`, `crossorigin="anonymous"` + `integrity` SRI (`sha384-wFIO1nJgUOP2XDesMi2Xqyej8+jLnzOfBrJbdvz7Pp+UI88xOiL08fKFupi2KqR0`) |
 | Formato | `Intl.NumberFormat(CONFIG.locale, …)` |
 | Tests | `node --test tests/` (Node v24.12.0 detectado) |
 
@@ -136,7 +136,7 @@ SalarioMinimo/
 ```js
 // ===== CONFIGURACIÓN =====
 const CONFIG = Object.freeze({
-  pais: '[PAÍS]', anioInicio: 1988, anioFin: 2026,
+  pais: 'México', anioInicio: 1988, anioFin: 2026,
   monedaSimbolo: '$', monedaISO: 'MXN', locale: 'es-MX',
   decimalesMoneda: 2, decimalesPct: 1,
   unidadBase: 'diario',          // 'diario' | 'mensual' (unidad legal del país)
@@ -197,7 +197,21 @@ function realIncreasePct(nominalPct, inflationPct) {
 ## 7. Requisitos funcionales
 
 ### RF‑1 Datos y fuentes
-- 1988–2026, una fila por año, las 13 columnas del ANEXO A §1.
+- 1988–2026, una fila por año (39 filas visibles, más fila ancla 1987 oculta tras `enrichData`), **14 columnas** exactas en tabla, `<tfoot>` y CSV:
+  1. `anio` (Año)
+  2. `salarioDiario` (Salario diario MXN)
+  3. `salarioMensual` (Salario mensual MXN, ×30.4)
+  4. `aumentoAbs` (Aumento mensual $)
+  5. `aumentoNomPct` (Aumento nominal %)
+  6. `inflacionDic` (Inflación dic-dic %)
+  7. `aumentoRealPct` (Aumento real %)
+  8. `salarioReal` (Salario real mensual MXN base dic-2025)
+  9. `tipoCambio` (Tipo de cambio MXN/USD)
+  10. `salarioUSD` (Salario mensual USD)
+  11. `canasta` (Canasta alimentaria urbana MXN)
+  12. `canastasCompradas` (Canastas que cubre)
+  13. `gobierno` (Gobierno / Presidente al 31-dic)
+  14. `decada` (Década)
 - Tooltip de cabecera accesible: botón `ⓘ` con `aria-describedby` hacia un popover con institución, serie y URL (como texto).
 - La nota metodológica cubre fuentes, fórmulas, año base, reconversiones, factor días/mes, convención del 31‑dic, planes de estabilización o congelamientos, desfase del tipo de cambio en devaluaciones abruptas y limitaciones.
 
@@ -276,7 +290,7 @@ function realIncreasePct(nominalPct, inflationPct) {
 
 - [ ] `index.html` completo (`<!DOCTYPE html>` … `</html>`), sin abreviaturas, con los 4 marcadores de sección.
 - [ ] 0 errores y 0 advertencias propias en consola (Chrome y Firefox), con y sin CDN.
-- [ ] 13 columnas presentes; cada cabecera con fuente citada.
+- [ ] 14 columnas presentes (`anio`..`decada`); cada cabecera con fuente citada.
 - [ ] 5 gráficas con `role="img"`, `aria-label` dinámico y `spanGaps:false` en las de línea.
 - [ ] Symlog: con π>100 el toggle aparece, transforma, y ticks y tooltip muestran los valores originales.
 - [ ] La tabla ordena (aria‑sort), busca (sin acentos, debounce), pagina, filtra (AND + badge + reset) y exporta CSV (BOM, RFC 4180, anti‑inyección, N/D).
@@ -309,15 +323,15 @@ function realIncreasePct(nominalPct, inflationPct) {
 
 ---
 
-## 13. Preguntas abiertas
+## 13. Decisiones aprobadas (ex preguntas abiertas)
 
-| # | Pregunta | Recomendación |
+| # | Pregunta | Decisión aprobada |
 |---|---|---|
-| **Q1** | ¿Qué **país**? (bloquea 2.B) | México si el objetivo es estabilidad de datos; Argentina si se quiere ejercitar de verdad la hiperinflación, la reconversión y el symlog |
-| Q2 | ¿Convención anual = salario vigente al 31‑dic? | Sí (coherente con la inflación dic‑dic) |
-| Q3 | (Solo MX) ¿Serie Zona A / general? ¿Y la ZLFN desde 2019? | Zona A → general; ZLFN fuera (V2) |
-| Q4 | ¿Autorizas búsqueda web durante 2.B para verificar cada dato contra fuentes oficiales? | Sí; cada valor trazado en `docs/fuentes.md` |
-| Q5 | ¿Autorizas red puntual para calcular el SRI de Chart.js y para ejecutar `graphify`/`strix` fuera del sandbox? | Sí, comando por comando |
-| Q6 | CSV: ¿separador `;` con decimal `,` del locale (Excel‑friendly) o `,` con decimal `.` (RFC estricto, legible por máquina)? | `;` + decimal del locale, configurable en `CONFIG` |
-| Q7 | ¿Incluir 1987 como año ancla oculto para calcular los aumentos de 1988? | Sí, si está verificado; si no, 1988 queda en N/D |
-| Q8 | 21st MCP no está activo en esta sesión: ¿lo habilitas o seguimos con componentes hechos a mano según la skill `frontend-ui-engineering`? | Habilitarlo antes de 2.A |
+| **Q1** | ¿Qué **país**? | **México** (`MXN`, `es-MX`, `unidadBase: 'diario'`, `factorDiasMes: 30.4`) |
+| Q2 | ¿Convención anual = salario vigente al 31‑dic? | **Sí** (vigente al 31‑dic) |
+| Q3 | (Solo MX) ¿Serie Zona A / general? ¿Y la ZLFN desde 2019? | **Zona A → Salario Único → Zona General**; ZLFN documentada en notas (V2 como serie paralela) |
+| Q4 | ¿Autorizas búsqueda web durante 2.B para verificar cada dato contra fuentes oficiales? | **Sí**; cada valor trazado en `docs/fuentes.md` |
+| Q5 | ¿Autorizas red puntual para calcular el SRI de Chart.js y para ejecutar `graphify`/`strix` fuera del sandbox? | **Sí** |
+| Q6 | CSV: ¿separador `;` con decimal del locale o `,` con decimal `.`? | **Separador `;` con decimal del locale** (`es-MX`), configurable en `CONFIG` |
+| Q7 | ¿Incluir 1987 como año ancla oculto para calcular los aumentos de 1988? | **Sí** (`$6,470 MXP` al 31-dic-1987) |
+| Q8 | 21st MCP no está activo en esta sesión | **Continuar sin 21st MCP**, componentes hechos a mano según `frontend-ui-engineering` |

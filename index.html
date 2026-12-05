@@ -1025,6 +1025,82 @@
     const RAW_DATA = Object.freeze([]);
 
     // ===== LÓGICA =====
+    const THEME_ALLOWLIST = Object.freeze(['light', 'dark']);
+
+    /** Resuelve el tema activo validando contra lista blanca. Puro. */
+    function resolveTheme(storedValue, prefersDark) {
+      if (THEME_ALLOWLIST.includes(storedValue)) return storedValue;
+      return prefersDark ? 'dark' : 'light';
+    }
+
+    /** Lee el tema guardado en storage validando lista blanca y errores. */
+    function safeGetTheme(storage, key) {
+      if (!storage || typeof storage.getItem !== 'function') return null;
+      try {
+        const val = storage.getItem(key);
+        return THEME_ALLOWLIST.includes(val) ? val : null;
+      } catch (_err) {
+        return null;
+      }
+    }
+
+    /** Guarda el tema en storage solo si pertenece a la lista blanca. */
+    function safeSetTheme(storage, key, theme) {
+      if (!THEME_ALLOWLIST.includes(theme)) return false;
+      if (!storage || typeof storage.setItem !== 'function') return false;
+      try {
+        storage.setItem(key, theme);
+        return true;
+      } catch (_err) {
+        return false;
+      }
+    }
+
+    function applyTheme(theme) {
+      const valid = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', valid);
+      const btn = document.getElementById('btn-tema');
+      if (btn) {
+        const isDark = valid === 'dark';
+        btn.setAttribute('aria-pressed', String(isDark));
+        btn.textContent = isDark ? 'Tema claro' : 'Tema oscuro';
+      }
+    }
+
+    function setupTheme() {
+      let storage = null;
+      try {
+        storage = window.localStorage;
+      } catch (_err) {
+        storage = null;
+      }
+      const media = typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : { matches: false };
+      const stored = safeGetTheme(storage, CONFIG.storageKeyTema);
+      applyTheme(resolveTheme(stored, Boolean(media.matches)));
+
+      const btn = document.getElementById('btn-tema');
+      if (btn) {
+        btn.addEventListener('click', () => {
+          const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+          const next = current === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          safeSetTheme(storage, CONFIG.storageKeyTema, next);
+          if (typeof renderCharts === 'function') renderCharts();
+        });
+      }
+
+      if (typeof media.addEventListener === 'function') {
+        media.addEventListener('change', (ev) => {
+          if (safeGetTheme(storage, CONFIG.storageKeyTema) === null) {
+            applyTheme(resolveTheme(null, ev.matches));
+            if (typeof renderCharts === 'function') renderCharts();
+          }
+        });
+      }
+    }
+
     function enrichData(raw, config) { return Array.isArray(raw) ? raw.slice() : []; }
     function filterData(data) { return Array.isArray(data) ? data.slice() : []; }
     function renderTable() {}
@@ -1035,6 +1111,7 @@
     function renderAll() {}
 
     function initApp() {
+      setupTheme();
       renderAll();
     }
 

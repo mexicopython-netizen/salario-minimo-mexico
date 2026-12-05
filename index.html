@@ -1101,6 +1101,51 @@
       }
     }
 
+    function setupHeaderAndMethodology() {
+      const titleEl = document.getElementById('header-title');
+      const metaEl = document.getElementById('header-meta');
+      if (titleEl) {
+        titleEl.textContent = `Evolución del Salario Mínimo en ${CONFIG.pais} (${CONFIG.anioInicio}–${CONFIG.anioFin})`;
+      }
+      if (metaEl) {
+        const unitLabel = CONFIG.unidadBase === 'diario' ? 'salario diario' : 'salario mensual';
+        metaEl.textContent = `Moneda vigente: ${CONFIG.monedaISO} (${CONFIG.monedaSimbolo}) · Unidad legal: ${unitLabel} (factor ${CONFIG.factorDiasMes} días/mes) · Datos embebidos de fuentes oficiales`;
+      }
+
+      const btnNota = document.getElementById('btn-nota');
+      const panelNota = document.getElementById('nota-metodologica');
+      const btnCerrar = document.getElementById('btn-cerrar-nota');
+      if (!btnNota || !panelNota) return;
+
+      function setMethodologyOpen(open, restoreFocus) {
+        panelNota.hidden = !open;
+        btnNota.setAttribute('aria-expanded', String(open));
+        if (open) {
+          panelNota.setAttribute('tabindex', '-1');
+          panelNota.focus();
+        } else if (restoreFocus) {
+          btnNota.focus();
+        }
+      }
+
+      btnNota.addEventListener('click', () => {
+        const isOpen = btnNota.getAttribute('aria-expanded') === 'true';
+        setMethodologyOpen(!isOpen, false);
+      });
+
+      if (btnCerrar) {
+        btnCerrar.addEventListener('click', () => {
+          setMethodologyOpen(false, true);
+        });
+      }
+
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && !panelNota.hidden) {
+          setMethodologyOpen(false, true);
+        }
+      });
+    }
+
     function enrichData(raw, config) { return Array.isArray(raw) ? raw.slice() : []; }
     function filterData(data) { return Array.isArray(data) ? data.slice() : []; }
     function renderTable() {}
@@ -1112,6 +1157,7 @@
 
     function initApp() {
       setupTheme();
+      setupHeaderAndMethodology();
       renderAll();
     }
 

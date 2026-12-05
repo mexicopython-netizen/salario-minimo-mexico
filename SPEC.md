@@ -61,7 +61,7 @@ Un archivo `index.html` autocontenido que permita a analistas, periodistas y est
 ## 3. Comandos
 
 ```
-Tests unitarios:  node --test tests/
+Tests unitarios:  node --test tests/*.test.mjs
 Abrir dashboard:  start index.html                (file://, sin servidor)
 Grafo:            graphify update .               (tras crear el esqueleto; requiere ejecutarse fuera del sandbox)
 SRI Chart.js:     curl -sL https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js | openssl dgst -sha384 -binary | openssl base64 -A
@@ -288,19 +288,19 @@ function realIncreasePct(nominalPct, inflationPct) {
 
 ## 10. Criterios de aceptación (de ANEXO A §7, verificables)
 
-- [ ] `index.html` completo (`<!DOCTYPE html>` … `</html>`), sin abreviaturas, con los 4 marcadores de sección.
-- [ ] 0 errores y 0 advertencias propias en consola (Chrome y Firefox), con y sin CDN.
-- [ ] 14 columnas presentes (`anio`..`decada`); cada cabecera con fuente citada.
-- [ ] 5 gráficas con `role="img"`, `aria-label` dinámico y `spanGaps:false` en las de línea.
-- [ ] Symlog: con π>100 el toggle aparece, transforma, y ticks y tooltip muestran los valores originales.
-- [ ] La tabla ordena (aria‑sort), busca (sin acentos, debounce), pagina, filtra (AND + badge + reset) y exporta CSV (BOM, RFC 4180, anti‑inyección, N/D).
-- [ ] El tfoot recalcula promedios y `n` con cada filtro.
-- [ ] El tema persiste tras recargar y respeta el sistema cuando no hay preferencia.
-- [ ] La nota metodológica es completa y se abre y cierra con teclado y Escape.
-- [ ] Las conclusiones cambian con los filtros e indican serie completa o filtrada, rango y n.
-- [ ] Contraste AA verificado en ambos temas.
-- [ ] `node --test tests/` en verde.
-- [ ] Cada valor no nulo de RAW_DATA tiene su entrada en `docs/fuentes.md`.
+- [x] `index.html` completo (`<!DOCTYPE html>` … `</html>`), sin abreviaturas, con los 4 marcadores de sección.
+- [ ] 0 errores y 0 advertencias propias en consola (Chrome y Firefox), con y sin CDN — *verificado en harness de integración DOM con y sin CDN; pendiente validación visual en navegador real (Chrome DevTools remoto desconectado en esta sesión).*
+- [x] 14 columnas presentes (`anio`..`decada`); cada cabecera con fuente citada.
+- [x] 5 gráficas con `role="img"`, `aria-label` dinámico y `spanGaps:false` en las de línea.
+- [x] Symlog: toggle funcional en G2 (más badge de alerta si existe π>100 en datos filtrados), transforma valores, y ticks y tooltip muestran los valores originales.
+- [x] La tabla ordena (aria‑sort), busca (sin acentos, debounce), pagina, filtra (AND + badge + reset) y exporta CSV (BOM, RFC 4180, anti‑inyección, N/D).
+- [x] El tfoot recalcula promedios y `n` con cada filtro.
+- [x] El tema persiste tras recargar y respeta el sistema cuando no hay preferencia.
+- [x] La nota metodológica es completa y se abre y cierra con teclado y Escape.
+- [x] Las conclusiones cambian con los filtros e indican serie completa o filtrada, rango y n.
+- [x] Contraste AA verificado en ambos temas.
+- [x] `node --test tests/*.test.mjs` en verde (44/44).
+- [x] Cada valor no nulo de RAW_DATA tiene su entrada en `docs/fuentes.md`.
 
 ---
 

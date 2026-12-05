@@ -1505,20 +1505,20 @@
       return staged.filter((r) => r.anio >= cfg.anioInicio && r.anio <= cfg.anioFin);
     }
     const COLUMNS = Object.freeze([
-      { key: 'anio', label: 'Año', type: 'int', align: 'left', format: (v) => (isValidNumber(v) ? String(v) : 'N/D') },
-      { key: 'salarioDiario', label: 'Salario diario', type: 'num', align: 'right', format: (v, cfg) => fmtMoneda(v, cfg) },
-      { key: 'salarioMensual', label: 'Salario mensual (×30.4)', type: 'num', align: 'right', format: (v, cfg) => fmtMoneda(v, cfg) },
-      { key: 'aumentoAbs', label: 'Aumento mensual ($)', type: 'num', align: 'right', signed: true, format: (v, cfg) => fmtMoneda(v, cfg) },
-      { key: 'aumentoNomPct', label: 'Aumento nominal (%)', type: 'num', align: 'right', signed: true, format: (v, cfg) => fmtPct(v, cfg, { signed: true }) },
-      { key: 'inflacionDic', label: 'Inflación dic-dic (%)', type: 'num', align: 'right', format: (v, cfg) => fmtPct(v, cfg) },
-      { key: 'aumentoRealPct', label: 'Aumento real (%)', type: 'num', align: 'right', signed: true, format: (v, cfg) => fmtPct(v, cfg, { signed: true }) },
-      { key: 'salarioReal', label: 'Salario real (base dic-2025)', type: 'num', align: 'right', format: (v, cfg) => fmtMoneda(v, cfg) },
-      { key: 'tipoCambio', label: 'Tipo de cambio (MXN/USD)', type: 'num', align: 'right', format: (v, cfg) => fmtNum(v, cfg, 2) },
-      { key: 'salarioUSD', label: 'Salario mensual (USD)', type: 'num', align: 'right', format: (v, cfg) => fmtUSD(v, cfg) },
-      { key: 'canasta', label: 'Canasta alimentaria urbana', type: 'num', align: 'right', format: (v, cfg) => fmtMoneda(v, cfg) },
-      { key: 'canastasCompradas', label: 'Canastas que cubre', type: 'num', align: 'right', format: (v, cfg) => fmtNum(v, cfg, 2) },
-      { key: 'gobierno', label: 'Gobierno (31-dic)', type: 'str', align: 'left', format: (v) => (v ? String(v) : 'N/D') },
-      { key: 'decada', label: 'Década', type: 'str', align: 'left', format: (v) => (v ? String(v) : 'N/D') }
+      { key: 'anio', label: 'Año', type: 'int', decimals: 0, align: 'left', format: (v) => (isValidNumber(v) ? String(v) : 'N/D') },
+      { key: 'salarioDiario', label: 'Salario diario', type: 'num', decimals: 2, align: 'right', format: (v, cfg) => fmtMoneda(v, cfg) },
+      { key: 'salarioMensual', label: 'Salario mensual (×30.4)', type: 'num', decimals: 2, align: 'right', format: (v, cfg) => fmtMoneda(v, cfg) },
+      { key: 'aumentoAbs', label: 'Aumento mensual ($)', type: 'num', decimals: 2, align: 'right', signed: true, format: (v, cfg) => fmtMoneda(v, cfg) },
+      { key: 'aumentoNomPct', label: 'Aumento nominal (%)', type: 'num', decimals: 1, align: 'right', signed: true, format: (v, cfg) => fmtPct(v, cfg, { signed: true }) },
+      { key: 'inflacionDic', label: 'Inflación dic-dic (%)', type: 'num', decimals: 1, align: 'right', format: (v, cfg) => fmtPct(v, cfg) },
+      { key: 'aumentoRealPct', label: 'Aumento real (%)', type: 'num', decimals: 1, align: 'right', signed: true, format: (v, cfg) => fmtPct(v, cfg, { signed: true }) },
+      { key: 'salarioReal', label: 'Salario real (base dic-2025)', type: 'num', decimals: 2, align: 'right', format: (v, cfg) => fmtMoneda(v, cfg) },
+      { key: 'tipoCambio', label: 'Tipo de cambio (MXN/USD)', type: 'num', decimals: 2, align: 'right', format: (v, cfg) => fmtNum(v, cfg, 2) },
+      { key: 'salarioUSD', label: 'Salario mensual (USD)', type: 'num', decimals: 2, align: 'right', format: (v, cfg) => fmtUSD(v, cfg) },
+      { key: 'canasta', label: 'Canasta alimentaria urbana', type: 'num', decimals: 2, align: 'right', format: (v, cfg) => fmtMoneda(v, cfg) },
+      { key: 'canastasCompradas', label: 'Canastas que cubre', type: 'num', decimals: 2, align: 'right', format: (v, cfg) => fmtNum(v, cfg, 2) },
+      { key: 'gobierno', label: 'Gobierno (31-dic)', type: 'str', decimals: 0, align: 'left', format: (v) => (v ? String(v) : 'N/D') },
+      { key: 'decada', label: 'Década', type: 'str', decimals: 0, align: 'left', format: (v) => (v ? String(v) : 'N/D') }
     ]);
 
     const appState = {
@@ -1760,6 +1760,9 @@
       }
       thead.replaceChildren(headRow);
 
+      const btnExport = document.getElementById('btn-export-csv');
+      if (btnExport) btnExport.disabled = sorted.length === 0;
+
       if (sorted.length === 0) {
         tbody.replaceChildren();
         if (emptyEl) emptyEl.hidden = false;
@@ -1940,7 +1943,71 @@
     }
     function renderCharts() {}
     function renderConclusions() {}
-    function exportCSV() {}
+    const CSV_INJECTION_RE = /^(?:[=+\-@\t\r\n\uFF1D\uFF0B\uFF0D\uFF20]|\s+[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/;
+
+    /** Escapa y protege celdas CSV según RFC 4180 y mitigación OWASP. Puro. */
+    function csvEscape(val, colType = 'str', decimals = 2, cfg = CONFIG) {
+      if (val === null || val === undefined) return 'N/D';
+      if (colType === 'num' || colType === 'int') {
+        if (!isValidNumber(val)) return 'N/D';
+        if (colType === 'int') return String(Math.trunc(val));
+        const formatted = fmtNum(val, cfg, decimals, false);
+        if (formatted.includes(cfg.csvSeparador) || formatted.includes('"')) {
+          return `"${formatted.replace(/"/g, '""')}"`;
+        }
+        return formatted;
+      }
+
+      let str = String(val);
+      if (str === '') return '';
+      const dangerous = CSV_INJECTION_RE.test(str);
+      if (dangerous) {
+        str = `'${str}`;
+      }
+      if (dangerous || str.includes(cfg.csvSeparador) || str.includes('"') || str.includes('\r') || str.includes('\n')) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    }
+
+    /** Construye contenido CSV RFC 4180 completo con BOM UTF-8 y CRLF. Puro. */
+    function buildCSV(rows, cfg = CONFIG) {
+      const sep = cfg.csvSeparador || ';';
+      const headerLine = COLUMNS.map((col) => csvEscape(col.label, 'str', 0, cfg)).join(sep);
+      const dataLines = (Array.isArray(rows) ? rows : []).map((row) =>
+        COLUMNS.map((col) => csvEscape(row ? row[col.key] : null, col.type, col.decimals, cfg)).join(sep)
+      );
+      return `\uFEFF${[headerLine, ...dataLines].join('\r\n')}`;
+    }
+
+    /** Genera nombre de archivo CSV dinámico según país, rango y filtro. Puro. */
+    function buildCSVFilename(rows, isFiltered, cfg = CONFIG, dateStr) {
+      const slug = normalizeText(cfg.pais).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pais';
+      const list = Array.isArray(rows) ? rows : [];
+      const years = list.map((r) => r.anio).filter((y) => isValidNumber(y));
+      const minY = years.length ? Math.min(...years) : cfg.anioInicio;
+      const maxY = years.length ? Math.max(...years) : cfg.anioFin;
+      const d = dateStr || new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const tag = isFiltered ? '-filtrado' : '';
+      return `salario-minimo-${slug}-${minY}-${maxY}${tag}-${d}.csv`;
+    }
+
+    function exportCSV(rows = appState.filteredData) {
+      const list = sortRows(rows, appState.sortKey, appState.sortDir, CONFIG.locale);
+      if (list.length === 0) return;
+      const csvContent = buildCSV(list, CONFIG);
+      const isFiltered = countActiveFilters(appState.filters, CONFIG) > 0 || list.length < appState.allData.length;
+      const filename = buildCSVFilename(list, isFiltered, CONFIG);
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
 
     function syncFilterControlsFromState() {
       const f = appState.filters;
@@ -2137,6 +2204,9 @@
       if (btnResetEmpty) btnResetEmpty.addEventListener('click', resetAllFilters);
       const btnResetTop = document.getElementById('btn-reset-filtros');
       if (btnResetTop) btnResetTop.addEventListener('click', resetAllFilters);
+
+      const btnExport = document.getElementById('btn-export-csv');
+      if (btnExport) btnExport.addEventListener('click', () => exportCSV(appState.filteredData));
     }
 
     function initApp() {

@@ -1941,7 +1941,133 @@
 
       tfoot.replaceChildren(frag);
     }
-    function renderCharts() {}
+    /** Transformación logarítmica simétrica (symlog) sobre eje lineal. Puro. */
+    function symlog(v) {
+      if (!isValidNumber(v)) return null;
+      if (v === 0) return 0;
+      return Math.sign(v) * Math.log10(1 + Math.abs(v));
+    }
+
+    /** Inversa de symlog para mostrar valores originales en ticks. Puro. */
+    function symlogInv(y) {
+      if (!isValidNumber(y)) return null;
+      if (y === 0) return 0;
+      return Math.sign(y) * (Math.pow(10, Math.abs(y)) - 1);
+    }
+
+    /** Agrupa promedio de aumento real por gobierno o década en orden cronológico. Puro. */
+    function groupRealIncrease(rows, groupBy = 'gobierno') {
+      if (!Array.isArray(rows) || rows.length === 0) return [];
+      const key = groupBy === 'decada' ? 'decada' : 'gobierno';
+      const ordered = rows.slice().sort((a, b) => (a.anio || 0) - (b.anio || 0));
+      const map = new Map();
+      for (const r of ordered) {
+        const label = r && r[key] ? String(r[key]) : 'N/D';
+        if (!map.has(label)) {
+          map.set(label, { label, sum: 0, n: 0 });
+        }
+        const bucket = map.get(label);
+        if (isValidNumber(r && r.aumentoRealPct)) {
+          bucket.sum += r.aumentoRealPct;
+          bucket.n += 1;
+        }
+      }
+      return Array.from(map.values()).map((b) => ({
+        label: b.label,
+        mean: b.n > 0 ? finiteOrNull(b.sum / b.n) : null,
+        n: b.n
+      }));
+    }
+
+    const chartInstances = new Map();
+
+    function prefersReducedMotion() {
+      return typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    function getChartThemeColors() {
+      const styles = getComputedStyle(document.documentElement);
+      const read = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
+      return {
+        textPrimary: read('--text-primary', '#16181d'),
+        textSecondary: read('--text-secondary', '#484d57'),
+        pos: read('--series-pos', '#0072b2'),
+        neg: read('--series-neg', '#c55300'),
+        neutral: read('--series-neutral', '#5c626d'),
+        grid: read('--series-grid', '#e3dfd6'),
+        surface: read('--bg-surface', '#ffffff')
+      };
+    }
+
+    function destroyChart(canvasId) {
+      const existing = chartInstances.get(canvasId);
+      if (existing) {
+        existing.destroy();
+        chartInstances.delete(canvasId);
+      }
+    }
+
+    function setChartOverlay(overlayId, message) {
+      const el = document.getElementById(overlayId);
+      if (!el) return;
+      if (message) {
+        el.textContent = message;
+        el.hidden = false;
+      } else {
+        el.textContent = '';
+        el.hidden = true;
+      }
+    }
+
+    function renderChartSlot(canvasId, overlayId, hasData, ariaLabel, buildChartConfig) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      canvas.setAttribute('aria-label', ariaLabel);
+
+      const chartAvailable = typeof Chart === 'function' && !window.__chartLoadFailed;
+      if (!chartAvailable) {
+        destroyChart(canvasId);
+        setChartOverlay(overlayId, 'No se pudo cargar Chart.js; tabla, filtros, conclusiones y exportación CSV siguen disponibles.');
+        return;
+      }
+
+      if (!hasData) {
+        destroyChart(canvasId);
+        setChartOverlay(overlayId, 'Sin datos disponibles para los filtros actuales (todo N/D).');
+        return;
+      }
+
+      setChartOverlay(overlayId, '');
+      const reduced = prefersReducedMotion();
+      const chartConfig = buildChartConfig(getChartThemeColors(), reduced);
+
+      // Destruir y recrear limpiamente ante cambios de estructura, escala o tema
+      destroyChart(canvasId);
+      const ctx = canvas.getContext('2d');
+      const instance = new Chart(ctx, chartConfig);
+      if (reduced) instance.update('none');
+      chartInstances.set(canvasId, instance);
+    }
+
+    function renderCharts(rows = appState.filteredData) {
+      const list = Array.isArray(rows) ? rows.slice().sort((a, b) => a.anio - b.anio) : [];
+      const chartIds = [
+        ['chart-g1', 'overlay-g1', 'Gráfica 1: Salario mensual nominal contra salario real'],
+        ['chart-g2', 'overlay-g2', 'Gráfica 2: Aumento nominal porcentual contra inflación anual'],
+        ['chart-g3', 'overlay-g3', 'Gráfica 3: Variación porcentual real anual'],
+        ['chart-g4', 'overlay-g4', 'Gráfica 4: Salario mínimo mensual equivalente en dólares'],
+        ['chart-g5', 'overlay-g5', 'Gráfica 5: Promedio de aumento real por gobierno o década']
+      ];
+      for (const [cid, oid, label] of chartIds) {
+        renderChartSlot(cid, oid, list.length > 0, label, () => ({
+          type: 'line',
+          data: { labels: [], datasets: [] },
+          options: { responsive: true, maintainAspectRatio: false }
+        }));
+      }
+    }
     function renderConclusions() {}
     const CSV_INJECTION_RE = /^(?:[=+\-@\t\r\n\uFF1D\uFF0B\uFF0D\uFF20]|\s+[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/;
 

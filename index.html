@@ -2134,6 +2134,72 @@
       };
     }
 
+    function buildChartG2Config(rows, colors, reduced, useSymlog) {
+      const labels = rows.map((r) => String(r.anio));
+      const rawNom = rows.map((r) => r.aumentoNomPct);
+      const rawInfl = rows.map((r) => r.inflacionDic);
+      const transform = (arr) => (useSymlog ? arr.map((v) => symlog(v)) : arr);
+
+      return {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Aumento nominal (%)',
+              data: transform(rawNom),
+              backgroundColor: colors.pos,
+              borderColor: colors.pos,
+              borderWidth: 1
+            },
+            {
+              label: 'Inflación dic-dic (%)',
+              data: transform(rawInfl),
+              backgroundColor: colors.neg,
+              borderColor: colors.neg,
+              borderWidth: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: reduced ? false : undefined,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: colors.textPrimary } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const sourceArr = ctx.datasetIndex === 0 ? rawNom : rawInfl;
+                  const orig = sourceArr[ctx.dataIndex];
+                  const val = isValidNumber(orig) ? fmtPct(orig, CONFIG, { signed: ctx.datasetIndex === 0 }) : 'N/D';
+                  return `${ctx.dataset.label}: ${val}`;
+                },
+                footer: () => (useSymlog ? 'Escala symlog activa (tooltip muestra valores reales sin transformar).' : '')
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: colors.textSecondary }, grid: { color: colors.grid } },
+            y: {
+              type: 'linear',
+              title: {
+                display: true,
+                text: useSymlog ? 'Variación % (escala symlog)' : 'Variación anual (%)',
+                color: colors.textPrimary
+              },
+              ticks: {
+                color: colors.textSecondary,
+                callback: (v) => fmtPct(useSymlog ? symlogInv(v) : v, CONFIG)
+              },
+              grid: { color: colors.grid }
+            }
+          }
+        }
+      };
+    }
+
     function buildChartG4Config(rows, colors, reduced) {
       const labels = rows.map((r) => String(r.anio));
       return {
@@ -2190,6 +2256,16 @@
         buildChartG1Config(list, colors, reduced)
       );
 
+      const hasG2 = list.some((r) => isValidNumber(r.aumentoNomPct) || isValidNumber(r.inflacionDic));
+      const badgeHiper = document.getElementById('badge-hiper');
+      if (badgeHiper) {
+        badgeHiper.hidden = !list.some((r) => r.hiperinflacion);
+      }
+      const g2Aria = `Gráfica 2: Aumento nominal (${summarizeSeries(list, 'aumentoNomPct', (v) => fmtPct(v, CONFIG, { signed: true }))}) vs inflación (${summarizeSeries(list, 'inflacionDic', fmtPct)})`;
+      renderChartSlot('chart-g2', 'overlay-g2', hasG2, g2Aria, (colors, reduced) =>
+        buildChartG2Config(list, colors, reduced, appState.symlog)
+      );
+
       const hasG4 = list.some((r) => isValidNumber(r.salarioUSD));
       const g4Aria = `Gráfica 4: Salario mínimo mensual en USD (${summarizeSeries(list, 'salarioUSD', fmtUSD)})`;
       renderChartSlot('chart-g4', 'overlay-g4', hasG4, g4Aria, (colors, reduced) =>
@@ -2197,7 +2273,6 @@
       );
 
       const pending = [
-        ['chart-g2', 'overlay-g2', 'Gráfica 2: Aumento nominal porcentual contra inflación anual'],
         ['chart-g3', 'overlay-g3', 'Gráfica 3: Variación porcentual real anual'],
         ['chart-g5', 'overlay-g5', 'Gráfica 5: Promedio de aumento real por gobierno o década']
       ];
@@ -2474,6 +2549,16 @@
 
       const btnExport = document.getElementById('btn-export-csv');
       if (btnExport) btnExport.addEventListener('click', () => exportCSV(appState.filteredData));
+
+      const btnSymlog = document.getElementById('btn-symlog');
+      if (btnSymlog) {
+        btnSymlog.addEventListener('click', () => {
+          appState.symlog = !appState.symlog;
+          btnSymlog.setAttribute('aria-pressed', String(appState.symlog));
+          btnSymlog.textContent = appState.symlog ? 'Escala symlog: Activada' : 'Escala symlog: Desactivada';
+          renderCharts(appState.filteredData);
+        });
+      }
     }
 
     function initApp() {

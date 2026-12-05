@@ -1608,10 +1608,42 @@
       };
     }
 
-    function filterData(data, filters = appState.filters) {
+    /** Filtra el arreglo enriquecido aplicando todos los criterios AND. Puro. */
+    function filterData(data, filters = appState.filters, cfg = CONFIG) {
       if (!Array.isArray(data)) return [];
-      const q = filters && filters.searchQuery ? filters.searchQuery : '';
-      return data.filter((row) => matchesSearch(row, q));
+      const f = filters || {};
+      const minYear = isValidNumber(Number(f.anioMin)) && f.anioMin !== '' ? Number(f.anioMin) : cfg.anioInicio;
+      const maxYear = isValidNumber(Number(f.anioMax)) && f.anioMax !== '' ? Number(f.anioMax) : cfg.anioFin;
+      const hasRealMin = f.aumentoRealMin !== '' && f.aumentoRealMin !== null && f.aumentoRealMin !== undefined;
+      const realMinVal = hasRealMin ? Number(f.aumentoRealMin) : null;
+      const useRealMin = hasRealMin && Number.isFinite(realMinVal);
+
+      return data.filter((row) => {
+        if (row.anio < minYear || row.anio > maxYear) return false;
+        if (f.decada && f.decada !== 'todas' && row.decada !== f.decada) return false;
+        if (f.gobierno && f.gobierno !== 'todos' && row.gobierno !== f.gobierno) return false;
+        if (useRealMin && (!isValidNumber(row.aumentoRealPct) || row.aumentoRealPct <= realMinVal)) return false;
+        if (f.soloPerdidaNominal && !row.nominalMenorInflacion) return false;
+        if (!matchesSearch(row, f.searchQuery)) return false;
+        return true;
+      });
+    }
+
+    /** Cuenta los filtros activos respecto al estado inicial. Puro. */
+    function countActiveFilters(filters = appState.filters, cfg = CONFIG) {
+      if (!filters) return 0;
+      let count = 0;
+      if (Number(filters.anioMin) > cfg.anioInicio) count += 1;
+      if (Number(filters.anioMax) < cfg.anioFin) count += 1;
+      if (filters.decada && filters.decada !== 'todas') count += 1;
+      if (filters.gobierno && filters.gobierno !== 'todos') count += 1;
+      if (filters.aumentoRealMin !== '' && filters.aumentoRealMin !== null &&
+          filters.aumentoRealMin !== undefined && Number.isFinite(Number(filters.aumentoRealMin))) {
+        count += 1;
+      }
+      if (filters.soloPerdidaNominal) count += 1;
+      if (normalizeText(filters.searchQuery) !== '') count += 1;
+      return count;
     }
 
     function closeSourcePopover(restoreFocus) {
@@ -1817,8 +1849,136 @@
     function renderConclusions() {}
     function exportCSV() {}
 
+    function syncFilterControlsFromState() {
+      const f = appState.filters;
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = String(val);
+      };
+      setVal('filtro-anio-min', f.anioMin);
+      setVal('filtro-anio-max', f.anioMax);
+      setVal('filtro-decada', f.decada);
+      setVal('filtro-gobierno', f.gobierno);
+      setVal('filtro-real-min', f.aumentoRealMin);
+      const chk = document.getElementById('filtro-nominal-menor');
+      if (chk) chk.checked = Boolean(f.soloPerdidaNominal);
+    }
+
+    function setupFilterControls() {
+      const container = document.getElementById('filtros-controles');
+      if (!container) return;
+
+      const years = appState.allData.map((r) => r.anio);
+      const decades = [];
+      const governments = [];
+      for (const r of appState.allData) {
+        if (!decades.includes(r.decada)) decades.push(r.decada);
+        if (!governments.includes(r.gobierno)) governments.push(r.gobierno);
+      }
+
+      const makeSelectField = (id, labelText, options, selectedVal, onChange) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'filter-field';
+        const label = document.createElement('label');
+        label.setAttribute('for', id);
+        label.textContent = labelText;
+        const select = document.createElement('select');
+        select.id = id;
+        select.className = 'select-control';
+        for (const opt of options) {
+          const o = document.createElement('option');
+          o.value = String(opt.value);
+          o.textContent = opt.label;
+          if (String(opt.value) === String(selectedVal)) o.selected = true;
+          select.appendChild(o);
+        }
+        select.addEventListener('change', () => {
+          onChange(select.value);
+          appState.page = 1;
+          renderAll();
+        });
+        wrap.appendChild(label);
+        wrap.appendChild(select);
+        return wrap;
+      };
+
+      const frag = document.createDocumentFragment();
+      frag.appendChild(makeSelectField(
+        'filtro-anio-min',
+        'Año desde',
+        years.map((y) => ({ value: y, label: String(y) })),
+        appState.filters.anioMin,
+        (v) => { appState.filters.anioMin = Number(v); }
+      ));
+      frag.appendChild(makeSelectField(
+        'filtro-anio-max',
+        'Año hasta',
+        years.map((y) => ({ value: y, label: String(y) })),
+        appState.filters.anioMax,
+        (v) => { appState.filters.anioMax = Number(v); }
+      ));
+      frag.appendChild(makeSelectField(
+        'filtro-decada',
+        'Década',
+        [{ value: 'todas', label: 'Todas las décadas' }, ...decades.map((d) => ({ value: d, label: d }))],
+        appState.filters.decada,
+        (v) => { appState.filters.decada = v; }
+      ));
+      frag.appendChild(makeSelectField(
+        'filtro-gobierno',
+        'Gobierno (31-dic)',
+        [{ value: 'todos', label: 'Todos los gobiernos' }, ...governments.map((g) => ({ value: g, label: g }))],
+        appState.filters.gobierno,
+        (v) => { appState.filters.gobierno = v; }
+      ));
+
+      const realWrap = document.createElement('div');
+      realWrap.className = 'filter-field';
+      const realLabel = document.createElement('label');
+      realLabel.setAttribute('for', 'filtro-real-min');
+      realLabel.textContent = 'Aumento real > (%)';
+      const realInput = document.createElement('input');
+      realInput.id = 'filtro-real-min';
+      realInput.type = 'number';
+      realInput.step = '0.5';
+      realInput.placeholder = 'Ej. 0';
+      realInput.className = 'input-control';
+      realInput.addEventListener('input', () => {
+        appState.filters.aumentoRealMin = realInput.value.trim();
+        appState.page = 1;
+        renderAll();
+      });
+      realWrap.appendChild(realLabel);
+      realWrap.appendChild(realInput);
+      frag.appendChild(realWrap);
+
+      const chkWrap = document.createElement('div');
+      chkWrap.className = 'filter-field filter-check';
+      const chk = document.createElement('input');
+      chk.id = 'filtro-nominal-menor';
+      chk.type = 'checkbox';
+      chk.addEventListener('change', () => {
+        appState.filters.soloPerdidaNominal = chk.checked;
+        appState.page = 1;
+        renderAll();
+      });
+      const chkLabel = document.createElement('label');
+      chkLabel.setAttribute('for', 'filtro-nominal-menor');
+      chkLabel.textContent = 'Nominal < inflación';
+      chkWrap.appendChild(chk);
+      chkWrap.appendChild(chkLabel);
+      frag.appendChild(chkWrap);
+
+      container.replaceChildren(frag);
+    }
+
     function renderAll() {
-      appState.filteredData = filterData(appState.allData, appState.filters);
+      appState.filteredData = filterData(appState.allData, appState.filters, CONFIG);
+      const badgeEl = document.getElementById('badge-filtros');
+      if (badgeEl) {
+        const active = countActiveFilters(appState.filters, CONFIG);
+        badgeEl.textContent = active === 1 ? '1 filtro activo' : `${active} filtros activos`;
+      }
       renderTable(appState.filteredData);
       renderTotals(appState.filteredData);
       renderCharts(appState.filteredData);
@@ -1890,6 +2050,7 @@
       appState.allData = enrichData(RAW_DATA, CONFIG, RECONVERSIONES);
       setupTheme();
       setupHeaderAndMethodology();
+      setupFilterControls();
       setupTableInteractions();
       renderAll();
     }

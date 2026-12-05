@@ -1844,7 +1844,100 @@
       renderAll();
     }
 
-    function renderTotals() {}
+    /** Calcula promedios excluyendo N/D y conteos válidos por columna numérica. Puro. */
+    function computeTotals(rows) {
+      const list = Array.isArray(rows) ? rows : [];
+      const totalCount = list.length;
+      const byColumn = {};
+      let hasHyperinflation = false;
+
+      for (const r of list) {
+        if (r && r.hiperinflacion) {
+          hasHyperinflation = true;
+          break;
+        }
+      }
+
+      for (const col of COLUMNS) {
+        if (col.type !== 'num') continue;
+        let sum = 0;
+        let validCount = 0;
+        for (const r of list) {
+          const val = r ? r[col.key] : null;
+          if (isValidNumber(val)) {
+            sum += val;
+            validCount += 1;
+          }
+        }
+        byColumn[col.key] = {
+          mean: validCount > 0 ? finiteOrNull(sum / validCount) : null,
+          validCount,
+          totalCount,
+          allNull: validCount === 0
+        };
+      }
+
+      return { byColumn, totalCount, hasHyperinflation };
+    }
+
+    function renderTotals(rows = appState.filteredData) {
+      const tfoot = document.getElementById('tabla-foot');
+      if (!tfoot) return;
+
+      const list = Array.isArray(rows) ? rows : [];
+      if (list.length === 0) {
+        tfoot.replaceChildren();
+        return;
+      }
+
+      const totals = computeTotals(list);
+      const frag = document.createDocumentFragment();
+      const tr = document.createElement('tr');
+      tr.className = 'totals-row';
+
+      for (const col of COLUMNS) {
+        if (col.key === 'anio') {
+          const th = document.createElement('th');
+          th.setAttribute('scope', 'row');
+          th.textContent = 'Promedio (años válidos)';
+          const span = document.createElement('span');
+          span.className = 'total-n';
+          span.textContent = `filas=${totals.totalCount}`;
+          th.appendChild(span);
+          tr.appendChild(th);
+          continue;
+        }
+
+        const td = document.createElement('td');
+        if (col.type === 'num') {
+          td.className = 'num';
+          const info = totals.byColumn[col.key];
+          const formatted = info && info.mean !== null ? col.format(info.mean, CONFIG) : 'N/D';
+          td.textContent = formatted;
+          if (formatted === 'N/D') td.classList.add('cell-nd');
+          const span = document.createElement('span');
+          span.className = 'total-n';
+          span.textContent = `n=${info ? info.validCount : 0}`;
+          td.appendChild(span);
+        } else {
+          td.textContent = '—';
+        }
+        tr.appendChild(td);
+      }
+      frag.appendChild(tr);
+
+      if (totals.hasHyperinflation) {
+        const warnTr = document.createElement('tr');
+        warnTr.className = 'totals-warn-row';
+        const warnTd = document.createElement('td');
+        warnTd.setAttribute('colspan', String(COLUMNS.length));
+        warnTd.textContent = `Advertencia: el subconjunto incluye episodios de hiperinflación (>${CONFIG.umbralHiperinflacion}%); los promedios aritméticos de variaciones porcentuales pueden resultar distorsionados.`;
+        warnTr.appendChild(warnTd);
+        frag.appendChild(warnTr);
+      }
+
+      tfoot.replaceChildren(frag);
+    }
     function renderCharts() {}
     function renderConclusions() {}
     function exportCSV() {}

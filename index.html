@@ -2051,18 +2051,159 @@
       chartInstances.set(canvasId, instance);
     }
 
+    function summarizeSeries(rows, key, formatter) {
+      let minRow = null;
+      let maxRow = null;
+      let count = 0;
+      for (const r of rows) {
+        const v = r ? r[key] : null;
+        if (!isValidNumber(v)) continue;
+        count += 1;
+        if (!minRow || v < minRow[key]) minRow = r;
+        if (!maxRow || v > maxRow[key]) maxRow = r;
+      }
+      if (count === 0) return 'sin datos válidos';
+      return `${count} años válidos; mínimo ${formatter(minRow[key], CONFIG)} en ${minRow.anio}, máximo ${formatter(maxRow[key], CONFIG)} en ${maxRow.anio}`;
+    }
+
+    function buildChartG1Config(rows, colors, reduced) {
+      const labels = rows.map((r) => String(r.anio));
+      return {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Salario mensual nominal (MXN)',
+              data: rows.map((r) => r.salarioMensual),
+              yAxisID: 'yNom',
+              spanGaps: false,
+              borderColor: colors.neutral,
+              backgroundColor: colors.neutral,
+              borderWidth: 2,
+              pointRadius: 3,
+              tension: 0.15
+            },
+            {
+              label: 'Salario mensual real (dic-2025)',
+              data: rows.map((r) => r.salarioReal),
+              yAxisID: 'yReal',
+              spanGaps: false,
+              borderColor: colors.pos,
+              backgroundColor: colors.pos,
+              borderWidth: 2.5,
+              pointRadius: 3,
+              tension: 0.15
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: reduced ? false : undefined,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: colors.textPrimary } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.parsed && isValidNumber(ctx.parsed.y) ? fmtMoneda(ctx.parsed.y, CONFIG) : 'N/D';
+                  return `${ctx.dataset.label}: ${val}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: colors.textSecondary }, grid: { color: colors.grid } },
+            yNom: {
+              type: 'linear',
+              position: 'left',
+              title: { display: true, text: 'Nominal (MXN)', color: colors.textPrimary },
+              ticks: { color: colors.textSecondary, callback: (v) => fmtMoneda(v, CONFIG) },
+              grid: { color: colors.grid }
+            },
+            yReal: {
+              type: 'linear',
+              position: 'right',
+              title: { display: true, text: 'Real dic-2025 (MXN)', color: colors.pos },
+              ticks: { color: colors.textSecondary, callback: (v) => fmtMoneda(v, CONFIG) },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      };
+    }
+
+    function buildChartG4Config(rows, colors, reduced) {
+      const labels = rows.map((r) => String(r.anio));
+      return {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Salario mensual equivalente (USD)',
+              data: rows.map((r) => r.salarioUSD),
+              spanGaps: false,
+              borderColor: colors.pos,
+              backgroundColor: colors.pos,
+              borderWidth: 2.5,
+              pointRadius: 3,
+              tension: 0.15
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: reduced ? false : undefined,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: colors.textPrimary } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.parsed && isValidNumber(ctx.parsed.y) ? fmtUSD(ctx.parsed.y, CONFIG) : 'N/D';
+                  return `${ctx.dataset.label}: ${val}`;
+                },
+                footer: () => 'Nota: tipo de cambio promedio anual; posible desfase en devaluaciones abruptas.'
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: colors.textSecondary }, grid: { color: colors.grid } },
+            y: {
+              type: 'linear',
+              ticks: { color: colors.textSecondary, callback: (v) => fmtUSD(v, CONFIG) },
+              grid: { color: colors.grid }
+            }
+          }
+        }
+      };
+    }
+
     function renderCharts(rows = appState.filteredData) {
       const list = Array.isArray(rows) ? rows.slice().sort((a, b) => a.anio - b.anio) : [];
-      const chartIds = [
-        ['chart-g1', 'overlay-g1', 'Gráfica 1: Salario mensual nominal contra salario real'],
+      const hasG1 = list.some((r) => isValidNumber(r.salarioMensual) || isValidNumber(r.salarioReal));
+      const g1Aria = `Gráfica 1: Salario mensual nominal vs real (${summarizeSeries(list, 'salarioReal', fmtMoneda)})`;
+      renderChartSlot('chart-g1', 'overlay-g1', hasG1, g1Aria, (colors, reduced) =>
+        buildChartG1Config(list, colors, reduced)
+      );
+
+      const hasG4 = list.some((r) => isValidNumber(r.salarioUSD));
+      const g4Aria = `Gráfica 4: Salario mínimo mensual en USD (${summarizeSeries(list, 'salarioUSD', fmtUSD)})`;
+      renderChartSlot('chart-g4', 'overlay-g4', hasG4, g4Aria, (colors, reduced) =>
+        buildChartG4Config(list, colors, reduced)
+      );
+
+      const pending = [
         ['chart-g2', 'overlay-g2', 'Gráfica 2: Aumento nominal porcentual contra inflación anual'],
         ['chart-g3', 'overlay-g3', 'Gráfica 3: Variación porcentual real anual'],
-        ['chart-g4', 'overlay-g4', 'Gráfica 4: Salario mínimo mensual equivalente en dólares'],
         ['chart-g5', 'overlay-g5', 'Gráfica 5: Promedio de aumento real por gobierno o década']
       ];
-      for (const [cid, oid, label] of chartIds) {
+      for (const [cid, oid, label] of pending) {
         renderChartSlot(cid, oid, list.length > 0, label, () => ({
-          type: 'line',
+          type: 'bar',
           data: { labels: [], datasets: [] },
           options: { responsive: true, maintainAspectRatio: false }
         }));

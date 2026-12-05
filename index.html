@@ -1355,7 +1355,155 @@
       });
     }
 
-    function enrichData(raw, config) { return Array.isArray(raw) ? raw.slice() : []; }
+    function finiteOrNull(val) {
+      return isValidNumber(val) ? val : null;
+    }
+
+    function safeDiv(num, den) {
+      if (!isValidNumber(num) || !isValidNumber(den) || den <= 0) return null;
+      return finiteOrNull(num / den);
+    }
+
+    /** Producto de factores de reconversión posteriores al año dado. Puro. */
+    function getReconversionFactor(anio, reconversiones = RECONVERSIONES) {
+      if (!Array.isArray(reconversiones)) return 1;
+      let factor = 1;
+      for (const r of reconversiones) {
+        if (r && isValidNumber(r.anio) && r.anio > anio && isValidNumber(r.factor) && r.factor > 0) {
+          factor *= r.factor;
+        }
+      }
+      return factor;
+    }
+
+    /** Aumento real en % con fórmula multiplicativa exacta; null si falta algún insumo. Puro. */
+    function realIncreasePct(nominalPct, inflationPct) {
+      if (!isValidNumber(nominalPct) || !isValidNumber(inflationPct)) return null;
+      const denom = 1 + inflationPct / 100;
+      if (denom <= 0) return null;
+      return finiteOrNull(((1 + nominalPct / 100) / denom - 1) * 100);
+    }
+
+    function classifyDecade(anio, cfg = CONFIG) {
+      const decStart = Math.floor(anio / 10) * 10;
+      const decEnd = decStart + 9;
+      if (decStart < cfg.anioInicio) {
+        return `${cfg.anioInicio}-${decEnd} (parcial)`;
+      }
+      if (decEnd > cfg.anioFin) {
+        return `${decStart}-${decEnd} (parcial)`;
+      }
+      return `${decStart}-${decEnd}`;
+    }
+
+    /** Enriquece RAW_DATA de forma pura sin mutar la entrada ni tocar el DOM. */
+    function enrichData(raw, cfg = CONFIG, reconversiones = RECONVERSIONES) {
+      if (!Array.isArray(raw) || raw.length === 0) return [];
+      const sorted = raw
+        .map((r) => ({ ...r }))
+        .sort((a, b) => a.anio - b.anio);
+
+      const staged = sorted.map((row) => {
+        const factor = getReconversionFactor(row.anio, reconversiones);
+        const rawSal = finiteOrNull(row.salario);
+        const convertedSal = rawSal !== null ? finiteOrNull(rawSal / factor) : null;
+
+        let salarioDiario = null;
+        let salarioMensual = null;
+        if (convertedSal !== null) {
+          if (cfg.unidadBase === 'diario') {
+            salarioDiario = convertedSal;
+            salarioMensual = finiteOrNull(convertedSal * cfg.factorDiasMes);
+          } else {
+            salarioMensual = convertedSal;
+            salarioDiario = safeDiv(convertedSal, cfg.factorDiasMes);
+          }
+        }
+
+        const rawTc = finiteOrNull(row.tipoCambio);
+        const tipoCambio = rawTc !== null && rawTc > 0 ? finiteOrNull(rawTc / factor) : null;
+        const rawCanasta = finiteOrNull(row.canasta);
+        const canasta = rawCanasta !== null && rawCanasta > 0 ? finiteOrNull(rawCanasta / factor) : null;
+        const inflacionDic = finiteOrNull(row.inflacionDic);
+
+        return {
+          anio: row.anio,
+          monedaOrigen: row.moneda || cfg.monedaISO,
+          salarioDiario,
+          salarioMensual,
+          aumentoAbs: null,
+          aumentoNomPct: null,
+          inflacionDic,
+          aumentoRealPct: null,
+          ipc: null,
+          salarioReal: null,
+          tipoCambio,
+          salarioUSD: safeDiv(salarioMensual, tipoCambio),
+          canasta,
+          canastasCompradas: safeDiv(salarioMensual, canasta),
+          gobierno: String(row.gobierno || ''),
+          decada: classifyDecade(row.anio, cfg),
+          nota: String(row.nota || ''),
+          hiperinflacion: inflacionDic !== null && inflacionDic > cfg.umbralHiperinflacion,
+          nominalMenorInflacion: false,
+          reconvertido: factor > 1
+        };
+      });
+
+      for (let i = 1; i < staged.length; i += 1) {
+        const prev = staged[i - 1];
+        const curr = staged[i];
+        if (curr.anio !== prev.anio + 1) continue;
+        if (isValidNumber(curr.salarioMensual) && isValidNumber(prev.salarioMensual)) {
+          curr.aumentoAbs = finiteOrNull(curr.salarioMensual - prev.salarioMensual);
+          if (prev.salarioMensual > 0) {
+            curr.aumentoNomPct = finiteOrNull((curr.salarioMensual / prev.salarioMensual - 1) * 100);
+          }
+        }
+        curr.aumentoRealPct = realIncreasePct(curr.aumentoNomPct, curr.inflacionDic);
+        curr.nominalMenorInflacion =
+          isValidNumber(curr.aumentoNomPct) &&
+          isValidNumber(curr.inflacionDic) &&
+          curr.aumentoNomPct < curr.inflacionDic;
+      }
+
+      // Encadenar IPC hacia atrás desde el último año visible con inflación conocida
+      let baseIdx = -1;
+      for (let i = staged.length - 1; i >= 0; i -= 1) {
+        const r = staged[i];
+        if (r.anio >= cfg.anioInicio && r.anio <= cfg.anioFin &&
+            isValidNumber(r.inflacionDic) && (1 + r.inflacionDic / 100) > 0) {
+          baseIdx = i;
+          break;
+        }
+      }
+
+      if (baseIdx >= 0) {
+        let factorBase = 1;
+        staged[baseIdx].ipc = 100;
+        staged[baseIdx].salarioReal = staged[baseIdx].salarioMensual;
+
+        let broken = false;
+        for (let i = baseIdx - 1; i >= 0; i -= 1) {
+          const next = staged[i + 1];
+          const curr = staged[i];
+          if (!broken && next.anio === curr.anio + 1 &&
+              isValidNumber(next.inflacionDic) && (1 + next.inflacionDic / 100) > 0) {
+            factorBase *= (1 + next.inflacionDic / 100);
+            curr.ipc = finiteOrNull(100 / factorBase);
+            curr.salarioReal = isValidNumber(curr.salarioMensual)
+              ? finiteOrNull(curr.salarioMensual * factorBase)
+              : null;
+          } else {
+            broken = true;
+            curr.ipc = null;
+            curr.salarioReal = null;
+          }
+        }
+      }
+
+      return staged.filter((r) => r.anio >= cfg.anioInicio && r.anio <= cfg.anioFin);
+    }
     function filterData(data) { return Array.isArray(data) ? data.slice() : []; }
     function renderTable() {}
     function renderTotals() {}

@@ -1020,9 +1020,161 @@
     });
 
     // ===== DATOS =====
-    const FUENTES = Object.freeze({});
-    const RECONVERSIONES = Object.freeze([]);
-    const RAW_DATA = Object.freeze([]);
+    const FUENTES = Object.freeze({
+      anio: {
+        titulo: 'Año calendario',
+        institucion: 'Diario Oficial de la Federación (DOF)',
+        serie: 'Corte anual al 31 de diciembre',
+        formula: 'Año fiscal/calendario de referencia (1988–2026)',
+        url: 'https://www.dof.gob.mx/'
+      },
+      salarioDiario: {
+        titulo: 'Salario mínimo diario vigente al 31-dic',
+        institucion: 'CONASAMI / Secretaría del Trabajo y Previsión Social',
+        serie: 'Tabla de Salarios Mínimos Generales (Zona A 1988–sep 2015; Único oct 2015–2018; Zona General 2019–2026)',
+        formula: 'Cuota diaria nominal vigente al 31-dic reconvertida a MXN (÷1,000 para 1988–1992)',
+        url: 'https://www.gob.mx/conasami/documentos/tabla-de-salarios-minimos-generales-y-profesionales-por-areas-geograficas'
+      },
+      salarioMensual: {
+        titulo: 'Salario mínimo mensual equivalente',
+        institucion: 'CONASAMI (convención estadística 365/12)',
+        serie: 'Equivalencia mensual sobre salario mínimo diario',
+        formula: 'salarioDiario × 30.4 días/mes (nota: art. 89 LFT usa base 30 para ciertos efectos)',
+        url: 'https://www.gob.mx/conasami'
+      },
+      aumentoAbs: {
+        titulo: 'Aumento nominal mensual ($)',
+        institucion: 'Cálculo propio sobre serie CONASAMI',
+        serie: 'Diferencia interanual en pesos vigentes (MXN)',
+        formula: 'salarioMensual(t) − salarioMensual(t−1)',
+        url: 'https://www.gob.mx/conasami'
+      },
+      aumentoNomPct: {
+        titulo: 'Aumento nominal anual (%)',
+        institucion: 'Cálculo propio sobre serie CONASAMI',
+        serie: 'Variación porcentual interanual al 31 de diciembre',
+        formula: '(salarioMensual(t) / salarioMensual(t−1) − 1) × 100',
+        url: 'https://www.gob.mx/conasami'
+      },
+      inflacionDic: {
+        titulo: 'Inflación general anual dic-dic (%)',
+        institucion: 'Banco de México (hasta jun-2011) / INEGI (desde jul-2011)',
+        serie: 'Índice Nacional de Precios al Consumidor (INPC), variación anual diciembre-diciembre',
+        formula: '(INPC_dic(t) / INPC_dic(t−1) − 1) × 100 (2026 en curso: N/D)',
+        url: 'https://www.inegi.org.mx/temas/inpc/'
+      },
+      aumentoRealPct: {
+        titulo: 'Aumento real anual (%)',
+        institucion: 'Cálculo propio sobre CONASAMI e INPC (INEGI/Banxico)',
+        serie: 'Variación real del poder adquisitivo al 31 de diciembre',
+        formula: '[(1 + Δnominal/100) / (1 + inflaciónDic/100) − 1] × 100',
+        url: 'https://www.inegi.org.mx/temas/inpc/'
+      },
+      salarioReal: {
+        titulo: 'Salario mínimo real mensual (precios dic-2025)',
+        institucion: 'Cálculo propio con INPC encadenado (INEGI/Banxico)',
+        serie: 'Poder adquisitivo constante en MXN a precios de diciembre de 2025',
+        formula: 'salarioMensual(t) × ∏_{k=t+1..2025} (1 + inflaciónDic(k)/100); sin interpolación ante N/D',
+        url: 'https://www.inegi.org.mx/temas/inpc/'
+      },
+      tipoCambio: {
+        titulo: 'Tipo de cambio promedio anual (MXN/USD)',
+        institucion: 'Banco de México (Banxico SIE)',
+        serie: 'Serie histórica interbancaria / FIX para solventar obligaciones (SF43718), promedio anual',
+        formula: 'Pesos corrientes por USD promedio anual reconvertidos a MXN (÷1,000 para 1988–1992)',
+        url: 'https://www.banxico.org.mx/SieInternet/'
+      },
+      salarioUSD: {
+        titulo: 'Salario mínimo mensual equivalente en USD',
+        institucion: 'Cálculo propio sobre CONASAMI y Banxico',
+        serie: 'Equivalencia mensual en dólares estadounidenses',
+        formula: 'salarioMensual / tipoCambio (advertencia: posible desfase entre cierre dic y promedio anual en devaluaciones abruptas)',
+        url: 'https://www.banxico.org.mx/SieInternet/'
+      },
+      canasta: {
+        titulo: 'Canasta alimentaria urbana mensual (MXN)',
+        institucion: 'CONEVAL (2018–2024) / INEGI (2025 en adelante)',
+        serie: 'Línea de Pobreza Extrema por Ingresos (LPEI) urbana por persona al mes, corte diciembre (metodología ENIGH 2016 / INPC base jul-2018)',
+        formula: '1988–1991: serie no existente (N/D); 1992–2017: N/D por no disponer tabulado homologado comparable sin mezclar metodologías; 2026: en curso (N/D)',
+        url: 'https://www.inegi.org.mx/desarrollosocial/lp/'
+      },
+      canastasCompradas: {
+        titulo: 'Canastas alimentarias urbanas que cubre',
+        institucion: 'Cálculo propio sobre CONASAMI y CONEVAL/INEGI',
+        serie: 'Razón salario mínimo mensual / LPEI alimentaria urbana de diciembre',
+        formula: 'salarioMensual / canasta',
+        url: 'https://www.coneval.org.mx/Medicion/MP/Paginas/Lineas-de-pobreza-por-ingresos.aspx'
+      },
+      gobierno: {
+        titulo: 'Gobierno / Presidente al 31 de diciembre',
+        institucion: 'Presidencia de la República / Diario Oficial de la Federación',
+        serie: 'Titular del Poder Ejecutivo Federal vigente el 31 de diciembre de cada año',
+        formula: 'Convención al 31-dic (transiciones 1-dic-1988..2018 y 1-oct-2024)',
+        url: 'https://www.gob.mx/presidencia'
+      },
+      decada: {
+        titulo: 'Década',
+        institucion: 'Clasificación cronológica del tablero',
+        serie: 'Agrupación decenal (1988–1989 y 2020–2026 son parciales)',
+        formula: 'Math.floor(anio / 10) * 10',
+        url: 'https://www.gob.mx/conasami'
+      }
+    });
+
+    const RECONVERSIONES = Object.freeze([
+      Object.freeze({
+        anio: 1993,
+        de: 'MXP',
+        a: 'MXN',
+        factor: 1000,
+        decreto: 'Decreto DOF 22-jun-1992 (en vigor 1-ene-1993: 1 Nuevo Peso = 1,000 pesos anteriores; desde 1996 se denomina Peso / MXN)'
+      })
+    ]);
+
+    // Datos oficiales verificados (1987 es ancla oculta para variación de 1988).
+    // Montos monetarios de 1987–1992 en pesos viejos (MXP); 1993–2026 en MXN.
+    const RAW_DATA = Object.freeze([
+      { anio: 1987, salario: 6470, moneda: 'MXP', inflacionDic: 159.17, tipoCambio: null, canasta: null, gobierno: 'Miguel de la Madrid Hurtado', nota: 'Ancla 16-dic-1987 ($6,470 MXP; 5 ajustes en 1987; PSE dic-1987).' },
+      { anio: 1988, salario: 8000, moneda: 'MXP', inflacionDic: 51.66, tipoCambio: 2287.1, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene: $7,765; 1-mar: $8,000 MXP. PECE/PSE. Transición presidencial 1-dic-1988.' },
+      { anio: 1989, salario: 10080, moneda: 'MXP', inflacionDic: 19.70, tipoCambio: 2481.6, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene: $8,640; 1-jul: $9,160; 4-dic: $10,080 MXP.' },
+      { anio: 1990, salario: 11900, moneda: 'MXP', inflacionDic: 29.93, tipoCambio: 2838.5, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene: $10,080; 16-nov: $11,900 MXP.' },
+      { anio: 1991, salario: 13330, moneda: 'MXP', inflacionDic: 18.79, tipoCambio: 3018.5, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene: $11,900; 11-nov: $13,330 MXP.' },
+      { anio: 1992, salario: 13330, moneda: 'MXP', inflacionDic: 11.94, tipoCambio: 3094.5, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: 'Vigente todo 1992 desde 11-nov-1991 ($13,330 MXP; 0% dic-dic). Serie CONEVAL inicia ene-1992 (sin tabulado homologado LPEI aquí).' },
+      { anio: 1993, salario: 14.27, moneda: 'MXN', inflacionDic: 8.01, tipoCambio: 3.1152, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene-1993 entra en vigor Nuevo Peso (1 N$/MXN = 1,000 MXP).' },
+      { anio: 1994, salario: 15.27, moneda: 'MXN', inflacionDic: 7.05, tipoCambio: 3.3890, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: 'Crisis cambiaria dic-1994 ("Error de diciembre"). Transición presidencial 1-dic-1994.' },
+      { anio: 1995, salario: 20.15, moneda: 'MXN', inflacionDic: 51.97, tipoCambio: 6.4268, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: '1-ene: $16.34; 1-abr: $18.30; 4-dic: $20.15 MXN. Libre flotación cambiaria.' },
+      { anio: 1996, salario: 26.45, moneda: 'MXN', inflacionDic: 27.70, tipoCambio: 7.5992, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: '1-ene: $20.15; 1-abr: $22.60; 3-dic: $26.45 MXN.' },
+      { anio: 1997, salario: 26.45, moneda: 'MXN', inflacionDic: 15.72, tipoCambio: 7.9167, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: 'Ajuste anticipado el 3-dic-1996; sin ajuste en dic-1997.' },
+      { anio: 1998, salario: 34.45, moneda: 'MXN', inflacionDic: 18.61, tipoCambio: 9.1537, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: '1-ene: $30.20; 3-dic: $34.45 MXN.' },
+      { anio: 1999, salario: 34.45, moneda: 'MXN', inflacionDic: 12.32, tipoCambio: 9.5532, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: 'Ajuste anticipado el 3-dic-1998; sin ajuste en dic-1999.' },
+      { anio: 2000, salario: 37.90, moneda: 'MXN', inflacionDic: 8.96, tipoCambio: 9.4568, canasta: null, gobierno: 'Vicente Fox Quesada', nota: 'Transición presidencial 1-dic-2000.' },
+      { anio: 2001, salario: 40.35, moneda: 'MXN', inflacionDic: 4.40, tipoCambio: 9.3360, canasta: null, gobierno: 'Vicente Fox Quesada', nota: 'Adopción de esquema de objetivos de inflación por Banxico.' },
+      { anio: 2002, salario: 42.15, moneda: 'MXN', inflacionDic: 5.70, tipoCambio: 9.6714, canasta: null, gobierno: 'Vicente Fox Quesada', nota: '' },
+      { anio: 2003, salario: 43.65, moneda: 'MXN', inflacionDic: 3.98, tipoCambio: 10.7913, canasta: null, gobierno: 'Vicente Fox Quesada', nota: '' },
+      { anio: 2004, salario: 45.24, moneda: 'MXN', inflacionDic: 5.19, tipoCambio: 11.2871, canasta: null, gobierno: 'Vicente Fox Quesada', nota: '' },
+      { anio: 2005, salario: 46.80, moneda: 'MXN', inflacionDic: 3.33, tipoCambio: 10.8895, canasta: null, gobierno: 'Vicente Fox Quesada', nota: '' },
+      { anio: 2006, salario: 48.67, moneda: 'MXN', inflacionDic: 4.05, tipoCambio: 10.9034, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: 'Transición presidencial 1-dic-2006.' },
+      { anio: 2007, salario: 50.57, moneda: 'MXN', inflacionDic: 3.76, tipoCambio: 10.9274, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: '' },
+      { anio: 2008, salario: 52.59, moneda: 'MXN', inflacionDic: 6.53, tipoCambio: 11.1438, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: 'Inicio de crisis financiera global.' },
+      { anio: 2009, salario: 54.80, moneda: 'MXN', inflacionDic: 3.57, tipoCambio: 13.4983, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: 'Depreciación cambiaria por recesión global.' },
+      { anio: 2010, salario: 57.46, moneda: 'MXN', inflacionDic: 4.40, tipoCambio: 12.6287, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: '' },
+      { anio: 2011, salario: 59.82, moneda: 'MXN', inflacionDic: 3.82, tipoCambio: 12.4301, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: 'Desde jul-2011 INEGI asume el cálculo oficial del INPC.' },
+      { anio: 2012, salario: 62.33, moneda: 'MXN', inflacionDic: 3.57, tipoCambio: 13.1689, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '27-nov-2012 se fusionan Áreas A y B. Transición presidencial 1-dic-2012.' },
+      { anio: 2013, salario: 64.76, moneda: 'MXN', inflacionDic: 3.97, tipoCambio: 12.7696, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '' },
+      { anio: 2014, salario: 67.29, moneda: 'MXN', inflacionDic: 4.08, tipoCambio: 13.3032, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '' },
+      { anio: 2015, salario: 70.10, moneda: 'MXN', inflacionDic: 2.13, tipoCambio: 15.8810, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '1-oct-2015 se unifica el país en un solo Salario Mínimo Único Nacional.' },
+      { anio: 2016, salario: 73.04, moneda: 'MXN', inflacionDic: 3.36, tipoCambio: 18.6886, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '' },
+      { anio: 2017, salario: 88.36, moneda: 'MXN', inflacionDic: 6.77, tipoCambio: 18.9066, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '1-ene: $80.04; 1-dic: $88.36 MXN (aplicación de Monto Independiente de Recuperación, MIR).' },
+      { anio: 2018, salario: 88.36, moneda: 'MXN', inflacionDic: 4.83, tipoCambio: 19.2373, canasta: 1586.96, gobierno: 'Andrés Manuel López Obrador', nota: 'Ajuste anticipado el 1-dic-2017. Inicio de serie homologada LPEI ENIGH 2016. Transición 1-dic-2018.' },
+      { anio: 2019, salario: 102.68, moneda: 'MXN', inflacionDic: 2.83, tipoCambio: 19.2574, canasta: 1637.36, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (se crea Zona Libre de la Frontera Norte ZLFN en $176.72).' },
+      { anio: 2020, salario: 123.22, moneda: 'MXN', inflacionDic: 3.15, tipoCambio: 21.4976, canasta: 1713.89, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (ZLFN $185.56). Pandemia COVID-19.' },
+      { anio: 2021, salario: 141.70, moneda: 'MXN', inflacionDic: 7.36, tipoCambio: 20.2822, canasta: 1901.66, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (ZLFN $213.39).' },
+      { anio: 2022, salario: 172.87, moneda: 'MXN', inflacionDic: 7.82, tipoCambio: 20.1218, canasta: 2124.70, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (ZLFN $260.34).' },
+      { anio: 2023, salario: 207.44, moneda: 'MXN', inflacionDic: 4.66, tipoCambio: 17.7340, canasta: 2269.57, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (ZLFN $312.41).' },
+      { anio: 2024, salario: 248.93, moneda: 'MXN', inflacionDic: 4.21, tipoCambio: 18.3300, canasta: 2363.67, gobierno: 'Claudia Sheinbaum Pardo', nota: 'Zona General (ZLFN $374.89). Transición presidencial 1-oct-2024.' },
+      { anio: 2025, salario: 278.80, moneda: 'MXN', inflacionDic: 3.69, tipoCambio: 19.2000, canasta: 2467.15, gobierno: 'Claudia Sheinbaum Pardo', nota: 'Zona General (ZLFN $419.88). INEGI asume medición de Líneas de Pobreza desde jul-2025.' },
+      { anio: 2026, salario: 315.04, moneda: 'MXN', inflacionDic: null, tipoCambio: null, canasta: null, gobierno: 'Claudia Sheinbaum Pardo', nota: 'Zona General (ZLFN $440.87). Año en curso: cierre anual dic-dic de inflación, tipo de cambio y canasta aún N/D.' }
+    ].map((row) => Object.freeze(row)));
 
     // ===== LÓGICA =====
     const THEME_ALLOWLIST = Object.freeze(['light', 'dark']);

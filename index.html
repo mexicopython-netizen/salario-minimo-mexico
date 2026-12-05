@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dashboard interactivo sobre la evolución histórica del salario mínimo en México (1988–2026): montos nominales, salario real, dólares, canasta alimentaria y análisis por gobierno.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Evolución del Salario Mínimo en México (1988–2026) — Dashboard Económico-Laboral</title>
+  <!-- ===== ESTILOS ===== -->
+  <style id="app-styles">
+    :root {
+      --bg-page: #f8f7f4;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1efe9;
+      --text-primary: #17191c;
+      --text-secondary: #4a4f57;
+      --border-subtle: #d8d4cb;
+      --border-strong: #6e737b;
+      --accent: #005f8d;
+      --accent-contrast: #ffffff;
+      --focus-ring: #005082;
+      --series-pos: #0072b2;
+      --series-neg: #d55e00;
+    }
+    [data-theme="dark"] {
+      --bg-page: #111317;
+      --bg-surface: #1a1d24;
+      --bg-subtle: #232730;
+      --text-primary: #f1f3f5;
+      --text-secondary: #b8c0cc;
+      --border-subtle: #2f3542;
+      --border-strong: #7b8494;
+      --accent: #5cb8e4;
+      --accent-contrast: #0b1117;
+      --focus-ring: #7ecbf2;
+      --series-pos: #56b4e9;
+      --series-neg: #f08a4b;
+    }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      z-index: 1000;
+      padding: 0.75rem 1rem;
+      background: var(--accent);
+      color: var(--accent-contrast);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .skip-link:focus {
+      left: 0.75rem;
+      top: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
+
+  <header class="site-header" id="encabezado">
+    <div class="container header-inner">
+      <div class="header-title-group">
+        <p class="eyebrow" id="header-eyebrow">Análisis económico-laboral · Serie oficial</p>
+        <h1 id="header-title">Evolución del Salario Mínimo en México (1988–2026)</h1>
+        <p class="header-meta" id="header-meta">Moneda vigente: MXN ($) · Unidad legal: salario diario (factor 30.4 días/mes) · Datos embebidos verificados</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-nota" class="btn btn-secondary" aria-expanded="false" aria-controls="nota-metodologica">
+          Nota metodológica
+        </button>
+        <button type="button" id="btn-tema" class="btn btn-secondary" aria-pressed="false">
+          Tema oscuro
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" class="container" tabindex="-1">
+    <section id="nota-metodologica" class="panel methodology-panel" aria-labelledby="nota-titulo" hidden>
+      <div class="panel-header">
+        <h2 id="nota-titulo">Nota metodológica y fuentes</h2>
+        <button type="button" id="btn-cerrar-nota" class="btn btn-ghost" aria-label="Cerrar nota metodológica">Cerrar</button>
+      </div>
+      <div id="nota-contenido" class="methodology-body">
+        <p>En construcción (Subfase 2.D).</p>
+      </div>
+    </section>
+
+    <section id="filtros" class="panel filters-panel" aria-labelledby="filtros-titulo">
+      <div class="panel-header">
+        <h2 id="filtros-titulo">Filtros y búsqueda</h2>
+        <div class="filter-status">
+          <span id="badge-filtros" class="badge" aria-live="polite">0 filtros activos</span>
+          <button type="button" id="btn-reset-filtros" class="btn btn-ghost">Restablecer filtros</button>
+        </div>
+      </div>
+      <div id="filtros-controles" class="filters-grid"></div>
+    </section>
+
+    <section id="conclusiones" class="panel conclusions-panel" aria-labelledby="conclusiones-titulo">
+      <div class="panel-header">
+        <h2 id="conclusiones-titulo">Conclusiones automáticas</h2>
+        <span id="conclusiones-alcance" class="scope-pill"></span>
+      </div>
+      <div id="conclusiones-grid" class="conclusions-grid"></div>
+      <div id="conclusiones-avisos" class="conclusions-warnings" aria-live="polite"></div>
+    </section>
+
+    <section id="graficas" class="charts-section" aria-labelledby="graficas-titulo">
+      <h2 id="graficas-titulo" class="section-heading">Visualizaciones interactivas</h2>
+      <div class="charts-grid">
+        <figure class="panel chart-card" id="card-g1">
+          <figcaption class="chart-header">
+            <div>
+              <h3>1. Salario mensual nominal vs. real</h3>
+              <p class="chart-subtitle">Pesos corrientes vs. pesos constantes base dic-2025 (ejes separados)</p>
+            </div>
+          </figcaption>
+          <div class="chart-box">
+            <canvas id="chart-g1" role="img" aria-label="Gráfica 1: Salario mensual nominal contra salario real"></canvas>
+            <div class="chart-overlay" id="overlay-g1" hidden></div>
+          </div>
+        </figure>
+
+        <figure class="panel chart-card" id="card-g2">
+          <figcaption class="chart-header">
+            <div>
+              <h3>2. Aumento nominal vs. inflación dic-dic</h3>
+              <p class="chart-subtitle">Comparación anual en porcentaje (%)</p>
+            </div>
+            <div class="chart-controls">
+              <span id="badge-hiper" class="badge badge-warn" hidden>Hiperinflación detectada (&gt;100%)</span>
+              <button type="button" id="btn-symlog" class="btn btn-sm btn-secondary" aria-pressed="false">Escala symlog: Desactivada</button>
+            </div>
+          </figcaption>
+          <div class="chart-box">
+            <canvas id="chart-g2" role="img" aria-label="Gráfica 2: Aumento nominal porcentual contra inflación anual"></canvas>
+            <div class="chart-overlay" id="overlay-g2" hidden></div>
+          </div>
+        </figure>
+
+        <figure class="panel chart-card" id="card-g3">
+          <figcaption class="chart-header">
+            <div>
+              <h3>3. Variación real anual del salario mínimo</h3>
+              <p class="chart-subtitle">
+                <span class="legend-item legend-pos">▲ Ganancia real (≥ 0%)</span>
+                <span class="legend-item legend-neg">▼ Pérdida real (&lt; 0%)</span>
+              </p>
+            </div>
+          </figcaption>
+          <div class="chart-box">
+            <canvas id="chart-g3" role="img" aria-label="Gráfica 3: Variación porcentual real anual"></canvas>
+            <div class="chart-overlay" id="overlay-g3" hidden></div>
+          </div>
+        </figure>
+
+        <figure class="panel chart-card" id="card-g4">
+          <figcaption class="chart-header">
+            <div>
+              <h3>4. Salario mínimo mensual en USD</h3>
+              <p class="chart-subtitle">Conversión con tipo de cambio promedio anual (posible desfase en devaluaciones abruptas)</p>
+            </div>
+          </figcaption>
+          <div class="chart-box">
+            <canvas id="chart-g4" role="img" aria-label="Gráfica 4: Salario mínimo mensual equivalente en dólares"></canvas>
+            <div class="chart-overlay" id="overlay-g4" hidden></div>
+          </div>
+        </figure>
+
+        <figure class="panel chart-card chart-card-wide" id="card-g5">
+          <figcaption class="chart-header">
+            <div>
+              <h3>5. Promedio de variación real anual agrupado</h3>
+              <p class="chart-subtitle">Media aritmética excluyendo N/D; el tooltip indica años válidos (n)</p>
+            </div>
+            <div class="chart-controls">
+              <label for="g5-agrupacion" class="sr-only">Agrupar promedio real por</label>
+              <select id="g5-agrupacion" class="select-control">
+                <option value="gobierno">Por gobierno (31-dic)</option>
+                <option value="decada">Por década</option>
+              </select>
+            </div>
+          </figcaption>
+          <div class="chart-box">
+            <canvas id="chart-g5" role="img" aria-label="Gráfica 5: Promedio de aumento real por gobierno o década"></canvas>
+            <div class="chart-overlay" id="overlay-g5" hidden></div>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section id="tabla-seccion" class="panel table-section" aria-labelledby="tabla-titulo">
+      <div class="panel-header table-toolbar">
+        <div>
+          <h2 id="tabla-titulo">Serie histórica anual</h2>
+          <p id="tabla-estado" class="table-status" aria-live="polite"></p>
+        </div>
+        <div class="table-actions">
+          <div class="search-field">
+            <label for="input-buscar" class="sr-only">Buscar por año, gobierno, década o nota</label>
+            <input type="search" id="input-buscar" class="input-control" placeholder="Buscar año, gobierno o nota…" autocomplete="off">
+          </div>
+          <div class="page-size-field">
+            <label for="select-page-size">Filas:</label>
+            <select id="select-page-size" class="select-control">
+              <option value="10">10</option>
+              <option value="25" selected>25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </div>
+          <button type="button" id="btn-export-csv" class="btn btn-primary">Exportar CSV</button>
+        </div>
+      </div>
+
+      <div id="fuente-popover" class="source-popover" role="dialog" aria-labelledby="fuente-popover-titulo" hidden>
+        <div class="popover-header">
+          <strong id="fuente-popover-titulo">Fuente de columna</strong>
+          <button type="button" id="btn-cerrar-popover" class="btn btn-ghost btn-sm" aria-label="Cerrar detalle de fuente">✕</button>
+        </div>
+        <dl id="fuente-popover-body" class="popover-dl"></dl>
+      </div>
+
+      <div id="tabla-vacia" class="empty-state" role="status" hidden>
+        <p>No se encontraron años que coincidan con los filtros o la búsqueda actual.</p>
+        <button type="button" id="btn-limpiar-vacio" class="btn btn-primary">Limpiar filtros</button>
+      </div>
+
+      <div class="table-wrap" id="tabla-wrap">
+        <table id="tabla-datos">
+          <thead id="tabla-head"></thead>
+          <tbody id="tabla-body"></tbody>
+          <tfoot id="tabla-foot"></tfoot>
+        </table>
+      </div>
+
+      <nav class="pagination-bar" id="paginacion" aria-label="Paginación de la tabla">
+        <div class="pagination-info" id="paginacion-info"></div>
+        <div class="pagination-buttons">
+          <button type="button" id="btn-pag-primera" class="btn btn-secondary btn-sm">Primera</button>
+          <button type="button" id="btn-pag-anterior" class="btn btn-secondary btn-sm">Anterior</button>
+          <span id="paginacion-pagina" class="page-indicator"></span>
+          <button type="button" id="btn-pag-siguiente" class="btn btn-secondary btn-sm">Siguiente</button>
+          <button type="button" id="btn-pag-ultima" class="btn btn-secondary btn-sm">Última</button>
+        </div>
+      </nav>
+    </section>
+  </main>
+
+  <footer class="site-footer container">
+    <p id="footer-texto">Dashboard autónomo sin servidor · Fuentes oficiales mexicanas (CONASAMI, INEGI, Banxico, CONEVAL) · Valores faltantes marcados como N/D.</p>
+  </footer>
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"
+    integrity="sha384-wFIO1nJgUOP2XDesMi2Xqyej8+jLnzOfBrJbdvz7Pp+UI88xOiL08fKFupi2KqR0"
+    crossorigin="anonymous"
+    onerror="window.__chartLoadFailed = true"
+  ></script>
+
+  <script id="app">
+    'use strict';
+
+    // ===== CONFIGURACIÓN =====
+    const CONFIG = Object.freeze({
+      pais: 'México',
+      anioInicio: 1988,
+      anioFin: 2026,
+      monedaSimbolo: '$',
+      monedaISO: 'MXN',
+      locale: 'es-MX',
+      decimalesMoneda: 2,
+      decimalesPct: 1,
+      unidadBase: 'diario',
+      factorDiasMes: 30.4,
+      csvSeparador: ';',
+      umbralHiperinflacion: 100,
+      storageKeyTema: 'smd-tema'
+    });
+
+    // ===== DATOS =====
+    const FUENTES = Object.freeze({});
+    const RECONVERSIONES = Object.freeze([]);
+    const RAW_DATA = Object.freeze([]);
+
+    // ===== LÓGICA =====
+    function enrichData(raw, config) { return Array.isArray(raw) ? raw.slice() : []; }
+    function filterData(data) { return Array.isArray(data) ? data.slice() : []; }
+    function renderTable() {}
+    function renderTotals() {}
+    function renderCharts() {}
+    function renderConclusions() {}
+    function exportCSV() {}
+    function renderAll() {}
+
+    function initApp() {
+      renderAll();
+    }
+
+    if (typeof document !== 'undefined') {
+      initApp();
+    }
+  </script>
+</body>
+</html>

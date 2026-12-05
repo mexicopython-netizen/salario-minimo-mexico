@@ -1566,7 +1566,53 @@
       });
     }
 
-    function filterData(data) { return Array.isArray(data) ? data.slice() : []; }
+    /** Normaliza texto eliminando diacríticos para búsqueda insensible a acentos. Puro. */
+    function normalizeText(text) {
+      if (text === null || text === undefined) return '';
+      return String(text)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+    }
+
+    /** Verifica si una fila coincide con la consulta de búsqueda. Puro. */
+    function matchesSearch(row, query) {
+      const q = normalizeText(query);
+      if (!q) return true;
+      const haystack = normalizeText(
+        `${row.anio || ''} ${row.gobierno || ''} ${row.decada || ''} ${row.nota || ''}`
+      );
+      return haystack.includes(q);
+    }
+
+    /** Pagina filas y devuelve límites seguros. Puro. */
+    function paginateRows(rows, page, pageSize) {
+      const list = Array.isArray(rows) ? rows : [];
+      const size = Math.max(1, Number(pageSize) || 25);
+      const total = list.length;
+      const totalPages = Math.max(1, Math.ceil(total / size));
+      const safePage = Math.min(Math.max(1, Number(page) || 1), totalPages);
+      if (total === 0) {
+        return { pageRows: [], page: 1, totalPages: 1, start: 0, end: 0, total: 0 };
+      }
+      const startIdx = (safePage - 1) * size;
+      const pageRows = list.slice(startIdx, startIdx + size);
+      return {
+        pageRows,
+        page: safePage,
+        totalPages,
+        start: startIdx + 1,
+        end: startIdx + pageRows.length,
+        total
+      };
+    }
+
+    function filterData(data, filters = appState.filters) {
+      if (!Array.isArray(data)) return [];
+      const q = filters && filters.searchQuery ? filters.searchQuery : '';
+      return data.filter((row) => matchesSearch(row, q));
+    }
 
     function closeSourcePopover(restoreFocus) {
       const pop = document.getElementById('fuente-popover');
@@ -1686,14 +1732,18 @@
         tbody.replaceChildren();
         if (emptyEl) emptyEl.hidden = false;
         if (wrapEl) wrapEl.hidden = true;
+        updatePaginationUI({ page: 1, totalPages: 1, start: 0, end: 0, total: 0 });
         return;
       }
 
       if (emptyEl) emptyEl.hidden = true;
       if (wrapEl) wrapEl.hidden = false;
 
-      const startIdx = (appState.page - 1) * appState.pageSize;
-      const pageRows = sorted.slice(startIdx, startIdx + appState.pageSize);
+      const paged = paginateRows(sorted, appState.page, appState.pageSize);
+      appState.page = paged.page;
+      updatePaginationUI(paged);
+
+      const pageRows = paged.pageRows;
       const bodyFrag = document.createDocumentFragment();
 
       for (const row of pageRows) {
@@ -1717,6 +1767,49 @@
         bodyFrag.appendChild(tr);
       }
       tbody.replaceChildren(bodyFrag);
+    }
+
+    function updatePaginationUI(paged) {
+      const statusEl = document.getElementById('tabla-estado');
+      const infoEl = document.getElementById('paginacion-info');
+      const pageEl = document.getElementById('paginacion-pagina');
+      const btnFirst = document.getElementById('btn-pag-primera');
+      const btnPrev = document.getElementById('btn-pag-anterior');
+      const btnNext = document.getElementById('btn-pag-siguiente');
+      const btnLast = document.getElementById('btn-pag-ultima');
+
+      const msg = paged.total === 0
+        ? 'Mostrando 0 de 0 años'
+        : `Mostrando ${paged.start}–${paged.end} de ${paged.total} años`;
+      if (statusEl) statusEl.textContent = msg;
+      if (infoEl) infoEl.textContent = msg;
+      if (pageEl) pageEl.textContent = `Página ${paged.page} de ${paged.totalPages}`;
+
+      const atStart = paged.total === 0 || paged.page <= 1;
+      const atEnd = paged.total === 0 || paged.page >= paged.totalPages;
+      if (btnFirst) btnFirst.disabled = atStart;
+      if (btnPrev) btnPrev.disabled = atStart;
+      if (btnNext) btnNext.disabled = atEnd;
+      if (btnLast) btnLast.disabled = atEnd;
+    }
+
+    function resetAllFilters() {
+      appState.filters = {
+        anioMin: CONFIG.anioInicio,
+        anioMax: CONFIG.anioFin,
+        decada: 'todas',
+        gobierno: 'todos',
+        aumentoRealMin: '',
+        soloPerdidaNominal: false,
+        searchQuery: ''
+      };
+      appState.page = 1;
+      const searchInput = document.getElementById('input-buscar');
+      if (searchInput) searchInput.value = '';
+      if (typeof syncFilterControlsFromState === 'function') {
+        syncFilterControlsFromState();
+      }
+      renderAll();
     }
 
     function renderTotals() {}
@@ -1746,6 +1839,51 @@
           closeSourcePopover(false);
         }
       });
+
+      const searchInput = document.getElementById('input-buscar');
+      if (searchInput) {
+        let timerId = null;
+        searchInput.addEventListener('input', () => {
+          clearTimeout(timerId);
+          timerId = setTimeout(() => {
+            appState.filters.searchQuery = searchInput.value;
+            appState.page = 1;
+            renderAll();
+          }, 250);
+        });
+      }
+
+      const pageSizeSelect = document.getElementById('select-page-size');
+      if (pageSizeSelect) {
+        pageSizeSelect.addEventListener('change', () => {
+          appState.pageSize = Number(pageSizeSelect.value) || 25;
+          appState.page = 1;
+          renderTable(appState.filteredData);
+        });
+      }
+
+      const goPage = (nextPage) => {
+        appState.page = nextPage;
+        renderTable(appState.filteredData);
+      };
+      const btnFirst = document.getElementById('btn-pag-primera');
+      const btnPrev = document.getElementById('btn-pag-anterior');
+      const btnNext = document.getElementById('btn-pag-siguiente');
+      const btnLast = document.getElementById('btn-pag-ultima');
+      if (btnFirst) btnFirst.addEventListener('click', () => goPage(1));
+      if (btnPrev) btnPrev.addEventListener('click', () => goPage(appState.page - 1));
+      if (btnNext) btnNext.addEventListener('click', () => goPage(appState.page + 1));
+      if (btnLast) {
+        btnLast.addEventListener('click', () => {
+          const totalPages = Math.max(1, Math.ceil(appState.filteredData.length / appState.pageSize));
+          goPage(totalPages);
+        });
+      }
+
+      const btnResetEmpty = document.getElementById('btn-limpiar-vacio');
+      if (btnResetEmpty) btnResetEmpty.addEventListener('click', resetAllFilters);
+      const btnResetTop = document.getElementById('btn-reset-filtros');
+      if (btnResetTop) btnResetTop.addEventListener('click', resetAllFilters);
     }
 
     function initApp() {

@@ -2200,6 +2200,109 @@
       };
     }
 
+    function buildChartG3Config(rows, colors, reduced) {
+      const labels = rows.map((r) => String(r.anio));
+      const values = rows.map((r) => r.aumentoRealPct);
+      const barColors = values.map((v) => (isValidNumber(v) && v < 0 ? colors.neg : colors.pos));
+
+      return {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Aumento real anual (%)',
+              data: values,
+              backgroundColor: barColors,
+              borderColor: barColors,
+              borderWidth: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: reduced ? false : undefined,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.parsed && isValidNumber(ctx.parsed.y)
+                    ? fmtPct(ctx.parsed.y, CONFIG, { signed: true })
+                    : 'N/D';
+                  return `Variación real: ${val}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: colors.textSecondary }, grid: { color: colors.grid } },
+            y: {
+              type: 'linear',
+              title: { display: true, text: 'Aumento real (%)', color: colors.textPrimary },
+              ticks: { color: colors.textSecondary, callback: (v) => fmtPct(v, CONFIG, { signed: true }) },
+              grid: { color: colors.grid }
+            }
+          }
+        }
+      };
+    }
+
+    function buildChartG5Config(groups, colors, reduced, groupBy) {
+      const labels = groups.map((g) => g.label);
+      const values = groups.map((g) => g.mean);
+      const barColors = values.map((v) => (isValidNumber(v) && v < 0 ? colors.neg : colors.pos));
+
+      return {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: groupBy === 'decada' ? 'Promedio real por década (%)' : 'Promedio real por gobierno (%)',
+              data: values,
+              backgroundColor: barColors,
+              borderColor: barColors,
+              borderWidth: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: reduced ? false : undefined,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const item = groups[ctx.dataIndex];
+                  const val = item && isValidNumber(item.mean)
+                    ? fmtPct(item.mean, CONFIG, { signed: true })
+                    : 'N/D';
+                  return `Promedio anual real: ${val}`;
+                },
+                afterLabel: (ctx) => {
+                  const item = groups[ctx.dataIndex];
+                  return `Años válidos: n = ${item ? item.n : 0}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: colors.textSecondary }, grid: { color: colors.grid } },
+            y: {
+              type: 'linear',
+              title: { display: true, text: 'Promedio real (%)', color: colors.textPrimary },
+              ticks: { color: colors.textSecondary, callback: (v) => fmtPct(v, CONFIG, { signed: true }) },
+              grid: { color: colors.grid }
+            }
+          }
+        }
+      };
+    }
+
     function buildChartG4Config(rows, colors, reduced) {
       const labels = rows.map((r) => String(r.anio));
       return {
@@ -2266,23 +2369,28 @@
         buildChartG2Config(list, colors, reduced, appState.symlog)
       );
 
+      const hasG3 = list.some((r) => isValidNumber(r.aumentoRealPct));
+      const g3Aria = `Gráfica 3: Variación real anual (${summarizeSeries(list, 'aumentoRealPct', (v) => fmtPct(v, CONFIG, { signed: true }))})`;
+      renderChartSlot('chart-g3', 'overlay-g3', hasG3, g3Aria, (colors, reduced) =>
+        buildChartG3Config(list, colors, reduced)
+      );
+
       const hasG4 = list.some((r) => isValidNumber(r.salarioUSD));
       const g4Aria = `Gráfica 4: Salario mínimo mensual en USD (${summarizeSeries(list, 'salarioUSD', fmtUSD)})`;
       renderChartSlot('chart-g4', 'overlay-g4', hasG4, g4Aria, (colors, reduced) =>
         buildChartG4Config(list, colors, reduced)
       );
 
-      const pending = [
-        ['chart-g3', 'overlay-g3', 'Gráfica 3: Variación porcentual real anual'],
-        ['chart-g5', 'overlay-g5', 'Gráfica 5: Promedio de aumento real por gobierno o década']
-      ];
-      for (const [cid, oid, label] of pending) {
-        renderChartSlot(cid, oid, list.length > 0, label, () => ({
-          type: 'bar',
-          data: { labels: [], datasets: [] },
-          options: { responsive: true, maintainAspectRatio: false }
-        }));
-      }
+      const groups = groupRealIncrease(list, appState.g5GroupBy);
+      const validGroups = groups.filter((g) => isValidNumber(g.mean));
+      const hasG5 = validGroups.length > 0;
+      const g5Summary = hasG5
+        ? `${validGroups.length} grupos con datos válidos (${appState.g5GroupBy})`
+        : 'sin datos válidos';
+      const g5Aria = `Gráfica 5: Promedio de aumento real por ${appState.g5GroupBy} (${g5Summary})`;
+      renderChartSlot('chart-g5', 'overlay-g5', hasG5, g5Aria, (colors, reduced) =>
+        buildChartG5Config(groups, colors, reduced, appState.g5GroupBy)
+      );
     }
     function renderConclusions() {}
     const CSV_INJECTION_RE = /^(?:[=+\-@\t\r\n\uFF1D\uFF0B\uFF0D\uFF20]|\s+[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/;
@@ -2556,6 +2664,14 @@
           appState.symlog = !appState.symlog;
           btnSymlog.setAttribute('aria-pressed', String(appState.symlog));
           btnSymlog.textContent = appState.symlog ? 'Escala symlog: Activada' : 'Escala symlog: Desactivada';
+          renderCharts(appState.filteredData);
+        });
+      }
+
+      const g5Select = document.getElementById('g5-agrupacion');
+      if (g5Select) {
+        g5Select.addEventListener('change', () => {
+          appState.g5GroupBy = g5Select.value === 'decada' ? 'decada' : 'gobierno';
           renderCharts(appState.filteredData);
         });
       }

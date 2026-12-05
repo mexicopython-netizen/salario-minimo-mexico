@@ -1026,6 +1026,63 @@
 
     // ===== LÓGICA =====
     const THEME_ALLOWLIST = Object.freeze(['light', 'dark']);
+    const FORMATTER_CACHE = new Map();
+
+    function isValidNumber(val) {
+      return typeof val === 'number' && Number.isFinite(val);
+    }
+
+    function getNumberFormatter(locale, options) {
+      const key = `${locale}|${JSON.stringify(options)}`;
+      let nf = FORMATTER_CACHE.get(key);
+      if (!nf) {
+        nf = new Intl.NumberFormat(locale, options);
+        FORMATTER_CACHE.set(key, nf);
+      }
+      return nf;
+    }
+
+    /** Formatea un monto en la moneda vigente de CONFIG; devuelve 'N/D' si no es finito. */
+    function fmtMoneda(val, cfg = CONFIG) {
+      if (!isValidNumber(val)) return 'N/D';
+      return getNumberFormatter(cfg.locale, {
+        style: 'currency',
+        currency: cfg.monedaISO,
+        minimumFractionDigits: cfg.decimalesMoneda,
+        maximumFractionDigits: cfg.decimalesMoneda
+      }).format(val);
+    }
+
+    /** Formatea un monto equivalente en dólares estadounidenses con prefijo US$. */
+    function fmtUSD(val, cfg = CONFIG) {
+      if (!isValidNumber(val)) return 'N/D';
+      const absFormatted = getNumberFormatter(cfg.locale, {
+        minimumFractionDigits: cfg.decimalesMoneda,
+        maximumFractionDigits: cfg.decimalesMoneda
+      }).format(Math.abs(val));
+      return val < 0 ? `-US$${absFormatted}` : `US$${absFormatted}`;
+    }
+
+    /** Formatea porcentaje a decimalesPct; opcionalmente muestra signo + para positivos. */
+    function fmtPct(val, cfg = CONFIG, opts = {}) {
+      if (!isValidNumber(val)) return 'N/D';
+      const formatted = getNumberFormatter(cfg.locale, {
+        minimumFractionDigits: cfg.decimalesPct,
+        maximumFractionDigits: cfg.decimalesPct,
+        signDisplay: opts.signed ? 'exceptZero' : 'auto'
+      }).format(val);
+      return `${formatted}%`;
+    }
+
+    /** Formatea un número decimal genérico según locale de CONFIG. */
+    function fmtNum(val, cfg = CONFIG, decimals = 2, useGrouping = true) {
+      if (!isValidNumber(val)) return 'N/D';
+      return getNumberFormatter(cfg.locale, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+        useGrouping
+      }).format(val);
+    }
 
     /** Resuelve el tema activo validando contra lista blanca. Puro. */
     function resolveTheme(storedValue, prefersDark) {

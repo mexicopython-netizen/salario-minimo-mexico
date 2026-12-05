@@ -2392,6 +2392,94 @@
         buildChartG5Config(groups, colors, reduced, appState.g5GroupBy)
       );
     }
+    /** Calcula conclusiones automáticas sobre el subconjunto filtrado. Puro. */
+    function computeConclusions(filteredRows, allRows, cfg = CONFIG) {
+      const ordered = (Array.isArray(filteredRows) ? filteredRows : [])
+        .slice()
+        .sort((a, b) => (a.anio || 0) - (b.anio || 0));
+      const allLen = Array.isArray(allRows) ? allRows.length : ordered.length;
+      const isFiltered = ordered.length < allLen;
+      const totalYears = ordered.length;
+      const anioMin = totalYears > 0 ? ordered[0].anio : cfg.anioInicio;
+      const anioMax = totalYears > 0 ? ordered[totalYears - 1].anio : cfg.anioFin;
+
+      const validRealRows = ordered.filter((r) => isValidNumber(r.aumentoRealPct));
+      const missingRealYears = ordered.filter((r) => !isValidNumber(r.aumentoRealPct)).map((r) => r.anio);
+
+      let hasGaps = false;
+      for (let i = 1; i < ordered.length; i += 1) {
+        if (ordered[i].anio !== ordered[i - 1].anio + 1) {
+          hasGaps = true;
+          break;
+        }
+      }
+
+      const warnings = [];
+      if (hasGaps) {
+        warnings.push('Advertencia: el subconjunto contiene años no contiguos; el acumulado real encadena únicamente los años filtrados.');
+      }
+      if (missingRealYears.length > 0) {
+        warnings.push(`Años omitidos del cálculo real por dato N/D: ${missingRealYears.join(', ')}.`);
+      }
+
+      if (validRealRows.length < 2) {
+        return {
+          insufficientData: true,
+          message: 'No hay suficientes datos',
+          isFiltered,
+          anioMin,
+          anioMax,
+          totalYears,
+          validRealYears: validRealRows.length,
+          missingRealYears,
+          hasGaps,
+          warnings
+        };
+      }
+
+      let maxRealRow = validRealRows[0];
+      let minRealRow = validRealRows[0];
+      let prod = 1;
+      for (const r of validRealRows) {
+        if (r.aumentoRealPct > maxRealRow.aumentoRealPct) maxRealRow = r;
+        if (r.aumentoRealPct < minRealRow.aumentoRealPct) minRealRow = r;
+        prod *= (1 + r.aumentoRealPct / 100);
+      }
+
+      const validBasketRows = ordered.filter((r) => isValidNumber(r.canastasCompradas));
+      let maxCanastas = null;
+      let minCanastas = null;
+      if (validBasketRows.length > 0) {
+        let maxB = validBasketRows[0];
+        let minB = validBasketRows[0];
+        for (const r of validBasketRows) {
+          if (r.canastasCompradas > maxB.canastasCompradas) maxB = r;
+          if (r.canastasCompradas < minB.canastasCompradas) minB = r;
+        }
+        maxCanastas = { anio: maxB.anio, valor: maxB.canastasCompradas };
+        minCanastas = { anio: minB.anio, valor: minB.canastasCompradas };
+      }
+
+      return {
+        insufficientData: false,
+        message: '',
+        isFiltered,
+        anioMin,
+        anioMax,
+        totalYears,
+        validRealYears: validRealRows.length,
+        missingRealYears,
+        hasGaps,
+        warnings,
+        maxReal: { anio: maxRealRow.anio, valor: maxRealRow.aumentoRealPct },
+        minReal: { anio: minRealRow.anio, valor: minRealRow.aumentoRealPct },
+        acumuladoRealPct: finiteOrNull((prod - 1) * 100),
+        maxCanastas,
+        minCanastas,
+        validBasketYears: validBasketRows.length
+      };
+    }
+
     function renderConclusions() {}
     const CSV_INJECTION_RE = /^(?:[=+\-@\t\r\n\uFF1D\uFF0B\uFF0D\uFF20]|\s+[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/;
 

@@ -1,0 +1,66 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { loadApp } from './load-app.mjs';
+
+const REQUIRED_SOURCE_KEYS = [
+  'anio',
+  'salarioDiario',
+  'salarioMensual',
+  'aumentoAbs',
+  'aumentoNomPct',
+  'inflacionDic',
+  'aumentoRealPct',
+  'salarioReal',
+  'tipoCambio',
+  'salarioUSD',
+  'canasta',
+  'canastasCompradas',
+  'gobierno',
+  'decada'
+];
+
+test('RAW_DATA cubre ancla 1987 y años contiguos 1988..2026 con tipos válidos', () => {
+  const { RAW_DATA } = loadApp();
+  assert.equal(RAW_DATA.length, 40);
+  const years = RAW_DATA.map((r) => r.anio);
+  for (let i = 0; i < 40; i += 1) {
+    assert.equal(years[i], 1987 + i, `falta o desordenado el año ${1987 + i}`);
+  }
+
+  for (const row of RAW_DATA) {
+    for (const numKey of ['salario', 'inflacionDic', 'tipoCambio', 'canasta']) {
+      const val = row[numKey];
+      assert.ok(val === null || (typeof val === 'number' && Number.isFinite(val)),
+        `campo ${numKey} inválido en ${row.anio}: ${val}`);
+    }
+    assert.equal(row.moneda, row.anio <= 1992 ? 'MXP' : 'MXN');
+    assert.equal(typeof row.gobierno, 'string');
+    assert.ok(row.gobierno.trim().length > 0, `falta gobierno en ${row.anio}`);
+    assert.equal(typeof row.nota, 'string');
+  }
+
+  const row2026 = RAW_DATA.find((r) => r.anio === 2026);
+  assert.equal(row2026.inflacionDic, null);
+  assert.equal(row2026.tipoCambio, null);
+  assert.equal(row2026.canasta, null);
+});
+
+test('RECONVERSIONES documenta la reforma monetaria de 1993 (1 MXN = 1,000 MXP)', () => {
+  const { RECONVERSIONES } = loadApp();
+  assert.equal(RECONVERSIONES.length, 1);
+  assert.equal(RECONVERSIONES[0].anio, 1993);
+  assert.equal(RECONVERSIONES[0].de, 'MXP');
+  assert.equal(RECONVERSIONES[0].a, 'MXN');
+  assert.equal(RECONVERSIONES[0].factor, 1000);
+});
+
+test('FUENTES documenta las 14 columnas con institución, serie y URL', () => {
+  const { FUENTES } = loadApp();
+  for (const key of REQUIRED_SOURCE_KEYS) {
+    const src = FUENTES[key];
+    assert.ok(src, `falta fuente para columna ${key}`);
+    assert.ok(typeof src.institucion === 'string' && src.institucion.trim().length > 0, `sin institución en ${key}`);
+    assert.ok(typeof src.serie === 'string' && src.serie.trim().length > 0, `sin serie en ${key}`);
+    assert.ok(typeof src.url === 'string' && /^https?:\/\//.test(src.url), `sin URL válida en ${key}`);
+  }
+});

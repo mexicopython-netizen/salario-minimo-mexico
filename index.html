@@ -1,0 +1,2931 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dashboard interactivo sobre la evolución histórica del salario mínimo en México (1988–2026): montos nominales, salario real, dólares, canasta alimentaria y análisis por gobierno.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Evolución del Salario Mínimo en México (1988–2026) — Dashboard Económico-Laboral</title>
+  <!-- ===== ESTILOS ===== -->
+  <style id="app-styles">
+    /* Sistema de diseño editorial económico-laboral con contraste WCAG 2.1 AA verificado:
+       - Texto primario/secundario >= 4.5:1 sobre --bg-page y --bg-surface
+       - Botón primario (--accent-contrast sobre --accent) >= 4.5:1
+       - Bordes interactivos (--border-strong), anillo de foco y series Okabe-Ito >= 3.0:1 */
+    :root {
+      --bg-page: #f7f6f2;
+      --bg-surface: #ffffff;
+      --bg-subtle: #eeece5;
+      --bg-warn: #fdf3e7;
+      --text-primary: #16181d;
+      --text-secondary: #484d57;
+      --text-warn: #7c3500;
+      --border-subtle: #d8d3c8;
+      --border-strong: #686e78;
+      --accent: #005b8a;
+      --accent-hover: #00476c;
+      --accent-contrast: #ffffff;
+      --focus-ring: #004d7a;
+      --series-pos: #0072b2;
+      --series-neg: #c55300;
+      --series-neutral: #5c626d;
+      --series-grid: #e3dfd6;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --shadow-sm: 0 1px 2px rgba(22, 24, 29, 0.06);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #111318;
+      --bg-surface: #191d25;
+      --bg-subtle: #222732;
+      --bg-warn: #2c1e12;
+      --text-primary: #f1f3f5;
+      --text-secondary: #b7c0cc;
+      --text-warn: #f8b482;
+      --border-subtle: #2e3442;
+      --border-strong: #7b8494;
+      --accent: #58b4e3;
+      --accent-hover: #7bc7ed;
+      --accent-contrast: #0b1117;
+      --focus-ring: #82cef4;
+      --series-pos: #56b4e9;
+      --series-neg: #f08a4b;
+      --series-neutral: #9aa3b2;
+      --series-grid: #2b313e;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      color: var(--text-primary);
+      background-color: var(--bg-page);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      z-index: 1000;
+      padding: 0.75rem 1rem;
+      background: var(--accent);
+      color: var(--accent-contrast);
+      font-weight: 600;
+      text-decoration: none;
+      border-radius: var(--radius-sm);
+    }
+
+    .skip-link:focus {
+      left: 0.75rem;
+      top: 0.75rem;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1360px;
+      margin-inline: auto;
+      padding-inline: 1rem;
+    }
+
+    /* Encabezado */
+    .site-header {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      padding-block: 1.25rem;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .eyebrow {
+      margin: 0 0 0.25rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .site-header h1 {
+      margin: 0;
+      font-size: clamp(1.375rem, 2.2vw, 1.875rem);
+      line-height: 1.2;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .header-meta {
+      margin: 0.375rem 0 0;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    main {
+      padding-block: 1.25rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .panel-header h2,
+    .section-heading {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 700;
+    }
+
+    /* Botones y controles */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.375rem;
+      min-height: 2.25rem;
+      padding: 0.4375rem 0.875rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-sm {
+      min-height: 1.875rem;
+      padding: 0.25rem 0.625rem;
+      font-size: 0.8125rem;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-contrast);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .btn-secondary[aria-pressed="true"] {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-contrast);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      border-color: var(--border-subtle);
+      color: var(--text-primary);
+    }
+
+    .btn-ghost:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .input-control,
+    .select-control {
+      min-height: 2.25rem;
+      padding: 0.375rem 0.625rem;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.875rem;
+    }
+
+    .badge,
+    .scope-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.625rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .badge-warn {
+      background-color: var(--bg-warn);
+      color: var(--text-warn);
+      border-color: var(--series-neg);
+    }
+
+    /* Nota metodológica */
+    .methodology-panel {
+      border-left: 4px solid var(--accent);
+    }
+
+    .methodology-body {
+      display: grid;
+      gap: 0.875rem;
+      font-size: 0.9rem;
+    }
+
+    .methodology-body h3 {
+      margin: 0.5rem 0 0.25rem;
+      font-size: 0.95rem;
+    }
+
+    .methodology-body p,
+    .methodology-body ul {
+      margin: 0;
+      color: var(--text-secondary);
+    }
+
+    .methodology-body ul {
+      padding-left: 1.25rem;
+    }
+
+    .methodology-body code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      padding: 0.0625rem 0.25rem;
+      background-color: var(--bg-subtle);
+      border-radius: 3px;
+      color: var(--text-primary);
+    }
+
+    /* Filtros */
+    .filter-status {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+      align-items: end;
+    }
+
+    .filter-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .filter-field label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .filter-check {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 2.25rem;
+      padding-top: 0.25rem;
+    }
+
+    .filter-check input[type="checkbox"] {
+      width: 1.125rem;
+      height: 1.125rem;
+      accent-color: var(--accent);
+    }
+
+    /* Conclusiones */
+    .conclusions-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+
+    .conclusion-card {
+      padding: 0.875rem;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+    }
+
+    .conclusion-label {
+      margin: 0;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .conclusion-value {
+      margin: 0.25rem 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .conclusion-detail {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+    }
+
+    .conclusions-warnings {
+      margin-top: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+    }
+
+    .warning-note {
+      margin: 0;
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-warn);
+      color: var(--text-warn);
+      border: 1px solid var(--series-neg);
+      font-size: 0.8125rem;
+    }
+
+    /* Gráficas */
+    .charts-section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+
+    .chart-card {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+
+    .chart-header h3 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .chart-subtitle {
+      margin: 0.25rem 0 0;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .legend-item {
+      font-weight: 600;
+    }
+
+    .legend-pos { color: var(--series-pos); }
+    .legend-neg { color: var(--series-neg); }
+
+    .chart-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 320px;
+      width: 100%;
+    }
+
+    .chart-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1rem;
+      background-color: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .chart-overlay[hidden] {
+      display: none;
+    }
+
+    /* Tabla */
+    .table-section {
+      position: relative;
+    }
+
+    .table-toolbar {
+      align-items: flex-end;
+    }
+
+    .table-status {
+      margin: 0.25rem 0 0;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+    }
+
+    .table-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.625rem;
+    }
+
+    .page-size-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 620px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.8125rem;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+      border-bottom: 2px solid var(--border-strong);
+      padding: 0.5rem 0.625rem;
+      text-align: left;
+      vertical-align: top;
+      white-space: nowrap;
+    }
+
+    .th-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.375rem;
+    }
+
+    .sort-btn {
+      background: none;
+      border: 0;
+      padding: 0.125rem 0;
+      font: inherit;
+      font-weight: 700;
+      color: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      text-align: left;
+    }
+
+    .info-btn {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 50%;
+      width: 1.375rem;
+      height: 1.375rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--text-primary);
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .col-nd-badge {
+      display: inline-block;
+      margin-top: 0.25rem;
+      padding: 0.0625rem 0.375rem;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      border-radius: 3px;
+      background-color: var(--bg-warn);
+      color: var(--text-warn);
+      border: 1px solid var(--series-neg);
+    }
+
+    tbody td,
+    tfoot td,
+    tfoot th {
+      padding: 0.4375rem 0.625rem;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .num {
+      text-align: right;
+    }
+
+    .cell-pos {
+      color: var(--series-pos);
+      font-weight: 600;
+    }
+
+    .cell-neg {
+      color: var(--series-neg);
+      font-weight: 600;
+    }
+
+    .cell-nd {
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+
+    tfoot tr.totals-row th,
+    tfoot tr.totals-row td {
+      background-color: var(--bg-subtle);
+      font-weight: 700;
+      border-top: 2px solid var(--border-strong);
+      vertical-align: top;
+    }
+
+    tfoot .total-n {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 400;
+      color: var(--text-secondary);
+    }
+
+    tfoot tr.totals-warn-row td {
+      white-space: normal;
+      background-color: var(--bg-warn);
+      color: var(--text-warn);
+      font-size: 0.8125rem;
+    }
+
+    .source-popover {
+      margin-bottom: 0.75rem;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--accent);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-subtle);
+    }
+
+    .popover-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .popover-dl {
+      margin: 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.25rem 0.75rem;
+      font-size: 0.8125rem;
+    }
+
+    .popover-dl dt {
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .popover-dl dd {
+      margin: 0;
+      word-break: break-word;
+    }
+
+    .empty-state {
+      padding: 2rem 1rem;
+      text-align: center;
+      background-color: var(--bg-subtle);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      margin-bottom: 0.75rem;
+    }
+
+    .empty-state p {
+      margin: 0 0 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .pagination-bar {
+      margin-top: 0.875rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .pagination-info,
+    .page-indicator {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+    }
+
+    .pagination-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.375rem;
+    }
+
+    .site-footer {
+      padding-bottom: 2rem;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+    }
+
+    .site-footer p {
+      margin: 0;
+    }
+
+    @media (min-width: 768px) {
+      .container {
+        padding-inline: 1.5rem;
+      }
+
+      .header-inner {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+
+      .filters-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .conclusions-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .charts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .chart-card-wide {
+        grid-column: 1 / -1;
+      }
+
+      .chart-box {
+        height: 360px;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .panel {
+        padding: 1.25rem;
+      }
+
+      .filters-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+
+      .conclusions-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
+
+  <header class="site-header" id="encabezado">
+    <div class="container header-inner">
+      <div class="header-title-group">
+        <p class="eyebrow" id="header-eyebrow">Análisis económico-laboral · Serie oficial</p>
+        <h1 id="header-title">Evolución del Salario Mínimo en México (1988–2026)</h1>
+        <p class="header-meta" id="header-meta">Moneda vigente: MXN ($) · Unidad legal: salario diario (factor 30.4 días/mes) · Datos embebidos verificados</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-nota" class="btn btn-secondary" aria-expanded="false" aria-controls="nota-metodologica">
+          Nota metodológica
+        </button>
+        <button type="button" id="btn-tema" class="btn btn-secondary" aria-pressed="false">
+          Tema oscuro
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" class="container" tabindex="-1">
+    <section id="nota-metodologica" class="panel methodology-panel" aria-labelledby="nota-titulo" hidden>
+      <div class="panel-header">
+        <h2 id="nota-titulo">Nota metodológica y fuentes</h2>
+        <button type="button" id="btn-cerrar-nota" class="btn btn-ghost" aria-label="Cerrar nota metodológica">Cerrar</button>
+      </div>
+      <div id="nota-contenido" class="methodology-body">
+        <div>
+          <h3>1. Fuentes oficiales</h3>
+          <ul>
+            <li><strong>Salario mínimo diario (CONASAMI / DOF):</strong> Tabla de Salarios Mínimos Generales por Áreas Geográficas (<code>https://www.gob.mx/conasami/documentos/tabla-de-salarios-minimos-generales-y-profesionales-por-areas-geograficas</code>). Serie continua: Área Geográfica A (1987–sep 2015), Salario Único Nacional (oct 2015–2018) y Zona del Salario Mínimo General (2019–2026).</li>
+            <li><strong>Inflación anual diciembre-diciembre (Banxico / INEGI):</strong> Índice Nacional de Precios al Consumidor (INPC), variación porcentual dic-dic (<code>https://www.inegi.org.mx/temas/inpc/</code>). Publicado por Banxico hasta junio de 2011 y por INEGI desde julio de 2011.</li>
+            <li><strong>Tipo de cambio promedio anual (Banxico SIE):</strong> Serie histórica interbancaria y FIX para solventar obligaciones (<code>SF43718</code>, <code>https://www.banxico.org.mx/SieInternet/</code>).</li>
+            <li><strong>Canasta alimentaria urbana (CONEVAL / INEGI):</strong> Línea de Pobreza Extrema por Ingresos (LPEI) urbana mensual por persona, corte diciembre, metodología ENIGH 2016 / INPC base julio 2018 (<code>https://www.inegi.org.mx/desarrollosocial/lp/</code> y <code>https://www.coneval.org.mx/Medicion/MP/Paginas/Lineas-de-pobreza-por-ingresos.aspx</code>).</li>
+            <li><strong>Gobierno (31-dic):</strong> Titular del Poder Ejecutivo Federal en funciones el 31 de diciembre de cada año (<code>https://www.gob.mx/presidencia</code>).</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3>2. Convenciones y fórmulas</h3>
+          <ul>
+            <li><strong>Corte anual y ancla 1987:</strong> Se registra el salario vigente al <code>31 de diciembre</code> de cada año, coherente con la inflación dic-dic y la convención de gobierno. Se incluye 1987 (<code>$6,470 MXP</code> al 16-dic-1987) como fila ancla oculta para calcular la variación de 1988.</li>
+            <li><strong>Mensualización (×30.4):</strong> Siguiendo la convención estadística de CONASAMI/IMSS (<code>365 / 12 ≈ 30.4</code> días/mes), <code>salarioMensual = salarioDiario × 30.4</code>. (Nota legal: el art. 89 de la LFT emplea base 30 para ciertos supuestos).</li>
+            <li><strong>Aumento real multiplicativo:</strong> <code>[(1 + Δnominal/100) / (1 + inflaciónDic/100) − 1] × 100</code> (fórmula exacta de Fisher, sin aproximación lineal).</li>
+            <li><strong>Salario real (precios dic-2025):</strong> Encadenado hacia atrás desde <code>2025</code> (último año con inflación anual cerrada) multiplicando por <code>∏(1 + inflaciónDic_k / 100)</code>. Ante cualquier <code>N/D</code> intermedio la cadena se detiene sin interpolar.</li>
+            <li><strong>Acumulado real y promedios:</strong> El acumulado encadena <code>[∏(1 + r_i/100) − 1] × 100</code>. La fila de totales muestra la media aritmética excluyendo <code>N/D</code> con su <code>n</code> válido.</li>
+            <li><strong>Escala symlog (Gráfica 2):</strong> Transformación <code>symlog(v) = sign(v) · log10(1 + |v|)</code> sobre eje lineal para hacer legibles episodios de alta inflación junto a variaciones moderadas; ticks y tooltips muestran siempre los porcentajes reales sin transformar.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3>3. Reconversión monetaria, zonas y contexto histórico</h3>
+          <ul>
+            <li><strong>Reconversión de 1993:</strong> Por decreto publicado en el DOF el 22 de junio de 1992 y vigente desde el 1 de enero de 1993, <code>1 Nuevo Peso (N$ / MXN) = 1,000 pesos anteriores (MXP)</code>. Los montos de 1988–1992 (salario y tipo de cambio) se dividen entre <code>1,000</code> en <code>enrichData()</code>.</li>
+            <li><strong>Zonas salariales y ZLFN:</strong> En nov-2012 se fusionaron las áreas A y B; en oct-2015 se unificó el país; en 2019 se creó la Zona Libre de la Frontera Norte (ZLFN, p. ej. <code>$440.87</code> en 2026 frente a <code>$315.04</code> en la Zona General), documentada en las notas anuales sin mezclarla en la serie principal.</li>
+            <li><strong>Pactos, choques y recuperación:</strong> Pacto de Solidaridad Económica (PSE, dic-1987) y PECE (1988–1994) de contención inflacionaria/salarial; devaluación de dic-1994 y crisis de 1995 ("Efecto Tequila", inflación <code>51.97%</code>); aumentos anticipados en diciembre (1991, 1996, 1998 y primer Monto Independiente de Recuperación en dic-2017); y recuperación real sostenida de 2019–2026.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3>4. Limitaciones y valores N/D</h3>
+          <ul>
+            <li><strong>Desfase cambiario:</strong> El salario al 31-dic se divide entre el tipo de cambio promedio anual; en años de devaluación abrupta (1994–1995, 2009, 2020) el poder adquisitivo en USD al cierre de diciembre difiere del promedio anual.</li>
+            <li><strong>Cobertura de canasta alimentaria:</strong> La serie oficial CONEVAL arranca en 1992 (<code>1988–1991</code> son <code>N/D</code>). Para preservar homogeneidad metodológica (ENIGH 2016 / INPC base jul-2018) sin mezclar series previas incompatibles, se incluyen los cierres verificados <code>2018–2025</code> y quedan como <code>N/D</code> los años <code>1992–2017</code>.</li>
+            <li><strong>Año en curso (2026):</strong> Al corte del proyecto (<code>2026-12-05</code>), la inflación dic-dic, el tipo de cambio promedio anual y la canasta de diciembre de 2026 permanecen en <code>N/D</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="filtros" class="panel filters-panel" aria-labelledby="filtros-titulo">
+      <div class="panel-header">
+        <h2 id="filtros-titulo">Filtros y búsqueda</h2>
+        <div class="filter-status">
+          <span id="badge-filtros" class="badge" aria-live="polite">0 filtros activos</span>
+          <button type="button" id="btn-reset-filtros" class="btn btn-ghost">Restablecer filtros</button>
+        </div>
+      </div>
+      <div id="filtros-controles" class="filters-grid"></div>
+    </section>
+
+    <section id="conclusiones" class="panel conclusions-panel" aria-labelledby="conclusiones-titulo">
+      <div class="panel-header">
+        <h2 id="conclusiones-titulo">Conclusiones automáticas</h2>
+        <span id="conclusiones-alcance" class="scope-pill"></span>
+      </div>
+      <div id="conclusiones-grid" class="conclusions-grid"></div>
+      <div id="conclusiones-avisos" class="conclusions-warnings" aria-live="polite"></div>
+    </section>
+
+    <section id="graficas" class="charts-section" aria-labelledby="graficas-titulo">
+      <h2 id="graficas-titulo" class="section-heading">Visualizaciones interactivas</h2>
+      <div class="charts-grid">
+        <figure class="panel chart-card" id="card-g1">
+          <figcaption class="chart-header">
+            <div>
+              <h3>1. Salario mensual nominal vs. real</h3>
+              <p class="chart-subtitle">Pesos corrientes vs. pesos constantes base dic-2025 (ejes separados)</p>
+            </div>
+          </figcaption>
+          <div class="chart-box">
+            <canvas id="chart-g1" role="img" aria-label="Gráfica 1: Salario mensual nominal contra salario real"></canvas>
+            <div class="chart-overlay" id="overlay-g1" hidden></div>
+          </div>
+        </figure>
+
+        <figure class="panel chart-card" id="card-g2">
+          <figcaption class="chart-header">
+            <div>
+              <h3>2. Aumento nominal vs. inflación dic-dic</h3>
+              <p class="chart-subtitle">Comparación anual en porcentaje (%)</p>
+            </div>
+            <div class="chart-controls">
+              <span id="badge-hiper" class="badge badge-warn" hidden>Hiperinflación detectada (&gt;100%)</span>
+              <button type="button" id="btn-symlog" class="btn btn-sm btn-secondary" aria-pressed="false">Escala symlog: Desactivada</button>
+            </div>
+          </figcaption>
+          <div class="chart-box">
+            <canvas id="chart-g2" role="img" aria-label="Gráfica 2: Aumento nominal porcentual contra inflación anual"></canvas>
+            <div class="chart-overlay" id="overlay-g2" hidden></div>
+          </div>
+        </figure>
+
+        <figure class="panel chart-card" id="card-g3">
+          <figcaption class="chart-header">
+            <div>
+              <h3>3. Variación real anual del salario mínimo</h3>
+              <p class="chart-subtitle">
+                <span class="legend-item legend-pos">▲ Ganancia real (≥ 0%)</span>
+                <span class="legend-item legend-neg">▼ Pérdida real (&lt; 0%)</span>
+              </p>
+            </div>
+          </figcaption>
+          <div class="chart-box">
+            <canvas id="chart-g3" role="img" aria-label="Gráfica 3: Variación porcentual real anual"></canvas>
+            <div class="chart-overlay" id="overlay-g3" hidden></div>
+          </div>
+        </figure>
+
+        <figure class="panel chart-card" id="card-g4">
+          <figcaption class="chart-header">
+            <div>
+              <h3>4. Salario mínimo mensual en USD</h3>
+              <p class="chart-subtitle">Conversión con tipo de cambio promedio anual (posible desfase en devaluaciones abruptas)</p>
+            </div>
+          </figcaption>
+          <div class="chart-box">
+            <canvas id="chart-g4" role="img" aria-label="Gráfica 4: Salario mínimo mensual equivalente en dólares"></canvas>
+            <div class="chart-overlay" id="overlay-g4" hidden></div>
+          </div>
+        </figure>
+
+        <figure class="panel chart-card chart-card-wide" id="card-g5">
+          <figcaption class="chart-header">
+            <div>
+              <h3>5. Promedio de variación real anual agrupado</h3>
+              <p class="chart-subtitle">Media aritmética excluyendo N/D; el tooltip indica años válidos (n)</p>
+            </div>
+            <div class="chart-controls">
+              <label for="g5-agrupacion" class="sr-only">Agrupar promedio real por</label>
+              <select id="g5-agrupacion" class="select-control">
+                <option value="gobierno">Por gobierno (31-dic)</option>
+                <option value="decada">Por década</option>
+              </select>
+            </div>
+          </figcaption>
+          <div class="chart-box">
+            <canvas id="chart-g5" role="img" aria-label="Gráfica 5: Promedio de aumento real por gobierno o década"></canvas>
+            <div class="chart-overlay" id="overlay-g5" hidden></div>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section id="tabla-seccion" class="panel table-section" aria-labelledby="tabla-titulo">
+      <div class="panel-header table-toolbar">
+        <div>
+          <h2 id="tabla-titulo">Serie histórica anual</h2>
+          <p id="tabla-estado" class="table-status" aria-live="polite"></p>
+        </div>
+        <div class="table-actions">
+          <div class="search-field">
+            <label for="input-buscar" class="sr-only">Buscar por año, gobierno, década o nota</label>
+            <input type="search" id="input-buscar" class="input-control" placeholder="Buscar año, gobierno o nota…" autocomplete="off">
+          </div>
+          <div class="page-size-field">
+            <label for="select-page-size">Filas:</label>
+            <select id="select-page-size" class="select-control">
+              <option value="10">10</option>
+              <option value="25" selected>25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </div>
+          <button type="button" id="btn-export-csv" class="btn btn-primary">Exportar CSV</button>
+        </div>
+      </div>
+
+      <div id="fuente-popover" class="source-popover" role="region" aria-labelledby="fuente-popover-titulo" hidden>
+        <div class="popover-header">
+          <strong id="fuente-popover-titulo">Fuente de columna</strong>
+          <button type="button" id="btn-cerrar-popover" class="btn btn-ghost btn-sm" aria-label="Cerrar detalle de fuente">✕</button>
+        </div>
+        <dl id="fuente-popover-body" class="popover-dl"></dl>
+      </div>
+
+      <div id="tabla-vacia" class="empty-state" role="status" hidden>
+        <p>No se encontraron años que coincidan con los filtros o la búsqueda actual.</p>
+        <button type="button" id="btn-limpiar-vacio" class="btn btn-primary">Limpiar filtros</button>
+      </div>
+
+      <div class="table-wrap" id="tabla-wrap">
+        <table id="tabla-datos">
+          <thead id="tabla-head"></thead>
+          <tbody id="tabla-body"></tbody>
+          <tfoot id="tabla-foot"></tfoot>
+        </table>
+      </div>
+
+      <nav class="pagination-bar" id="paginacion" aria-label="Paginación de la tabla">
+        <div class="pagination-info" id="paginacion-info"></div>
+        <div class="pagination-buttons">
+          <button type="button" id="btn-pag-primera" class="btn btn-secondary btn-sm">Primera</button>
+          <button type="button" id="btn-pag-anterior" class="btn btn-secondary btn-sm">Anterior</button>
+          <span id="paginacion-pagina" class="page-indicator"></span>
+          <button type="button" id="btn-pag-siguiente" class="btn btn-secondary btn-sm">Siguiente</button>
+          <button type="button" id="btn-pag-ultima" class="btn btn-secondary btn-sm">Última</button>
+        </div>
+      </nav>
+    </section>
+  </main>
+
+  <footer class="site-footer container">
+    <p id="footer-texto">Dashboard autónomo sin servidor · Fuentes oficiales mexicanas (CONASAMI, INEGI, Banxico, CONEVAL) · Valores faltantes marcados como N/D.</p>
+  </footer>
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"
+    integrity="sha384-wFIO1nJgUOP2XDesMi2Xqyej8+jLnzOfBrJbdvz7Pp+UI88xOiL08fKFupi2KqR0"
+    crossorigin="anonymous"
+    onerror="window.__chartLoadFailed = true"
+  ></script>
+
+  <script id="app">
+    'use strict';
+
+    // ===== CONFIGURACIÓN =====
+    const CONFIG = Object.freeze({
+      pais: 'México',
+      anioInicio: 1988,
+      anioFin: 2026,
+      monedaSimbolo: '$',
+      monedaISO: 'MXN',
+      locale: 'es-MX',
+      decimalesMoneda: 2,
+      decimalesPct: 1,
+      unidadBase: 'diario',
+      factorDiasMes: 30.4,
+      csvSeparador: ';',
+      umbralHiperinflacion: 100,
+      storageKeyTema: 'smd-tema'
+    });
+
+    // ===== DATOS =====
+    const FUENTES = Object.freeze({
+      anio: {
+        titulo: 'Año calendario',
+        institucion: 'Diario Oficial de la Federación (DOF)',
+        serie: 'Corte anual al 31 de diciembre',
+        formula: 'Año fiscal/calendario de referencia (1988–2026)',
+        url: 'https://www.dof.gob.mx/'
+      },
+      salarioDiario: {
+        titulo: 'Salario mínimo diario vigente al 31-dic',
+        institucion: 'CONASAMI / Secretaría del Trabajo y Previsión Social',
+        serie: 'Tabla de Salarios Mínimos Generales (Zona A 1988–sep 2015; Único oct 2015–2018; Zona General 2019–2026)',
+        formula: 'Cuota diaria nominal vigente al 31-dic reconvertida a MXN (÷1,000 para 1988–1992)',
+        url: 'https://www.gob.mx/conasami/documentos/tabla-de-salarios-minimos-generales-y-profesionales-por-areas-geograficas'
+      },
+      salarioMensual: {
+        titulo: 'Salario mínimo mensual equivalente',
+        institucion: 'CONASAMI (convención estadística 365/12)',
+        serie: 'Equivalencia mensual sobre salario mínimo diario',
+        formula: 'salarioDiario × 30.4 días/mes (nota: art. 89 LFT usa base 30 para ciertos efectos)',
+        url: 'https://www.gob.mx/conasami'
+      },
+      aumentoAbs: {
+        titulo: 'Aumento nominal mensual ($)',
+        institucion: 'Cálculo propio sobre serie CONASAMI',
+        serie: 'Diferencia interanual en pesos vigentes (MXN)',
+        formula: 'salarioMensual(t) − salarioMensual(t−1)',
+        url: 'https://www.gob.mx/conasami'
+      },
+      aumentoNomPct: {
+        titulo: 'Aumento nominal anual (%)',
+        institucion: 'Cálculo propio sobre serie CONASAMI',
+        serie: 'Variación porcentual interanual al 31 de diciembre',
+        formula: '(salarioMensual(t) / salarioMensual(t−1) − 1) × 100',
+        url: 'https://www.gob.mx/conasami'
+      },
+      inflacionDic: {
+        titulo: 'Inflación general anual dic-dic (%)',
+        institucion: 'Banco de México (hasta jun-2011) / INEGI (desde jul-2011)',
+        serie: 'Índice Nacional de Precios al Consumidor (INPC), variación anual diciembre-diciembre',
+        formula: '(INPC_dic(t) / INPC_dic(t−1) − 1) × 100 (2026 en curso: N/D)',
+        url: 'https://www.inegi.org.mx/temas/inpc/'
+      },
+      aumentoRealPct: {
+        titulo: 'Aumento real anual (%)',
+        institucion: 'Cálculo propio sobre CONASAMI e INPC (INEGI/Banxico)',
+        serie: 'Variación real del poder adquisitivo al 31 de diciembre',
+        formula: '[(1 + Δnominal/100) / (1 + inflaciónDic/100) − 1] × 100',
+        url: 'https://www.inegi.org.mx/temas/inpc/'
+      },
+      salarioReal: {
+        titulo: 'Salario mínimo real mensual (precios dic-2025)',
+        institucion: 'Cálculo propio con INPC encadenado (INEGI/Banxico)',
+        serie: 'Poder adquisitivo constante en MXN a precios de diciembre de 2025',
+        formula: 'salarioMensual(t) × ∏_{k=t+1..2025} (1 + inflaciónDic(k)/100); sin interpolación ante N/D',
+        url: 'https://www.inegi.org.mx/temas/inpc/'
+      },
+      tipoCambio: {
+        titulo: 'Tipo de cambio promedio anual (MXN/USD)',
+        institucion: 'Banco de México (Banxico SIE)',
+        serie: 'Serie histórica interbancaria / FIX para solventar obligaciones (SF43718), promedio anual',
+        formula: 'Pesos corrientes por USD promedio anual reconvertidos a MXN (÷1,000 para 1988–1992)',
+        url: 'https://www.banxico.org.mx/SieInternet/'
+      },
+      salarioUSD: {
+        titulo: 'Salario mínimo mensual equivalente en USD',
+        institucion: 'Cálculo propio sobre CONASAMI y Banxico',
+        serie: 'Equivalencia mensual en dólares estadounidenses',
+        formula: 'salarioMensual / tipoCambio (advertencia: posible desfase entre cierre dic y promedio anual en devaluaciones abruptas)',
+        url: 'https://www.banxico.org.mx/SieInternet/'
+      },
+      canasta: {
+        titulo: 'Canasta alimentaria urbana mensual (MXN)',
+        institucion: 'CONEVAL (2018–2024) / INEGI (2025 en adelante)',
+        serie: 'Línea de Pobreza Extrema por Ingresos (LPEI) urbana por persona al mes, corte diciembre (metodología ENIGH 2016 / INPC base jul-2018)',
+        formula: '1988–1991: serie no existente (N/D); 1992–2017: N/D por no disponer tabulado homologado comparable sin mezclar metodologías; 2026: en curso (N/D)',
+        url: 'https://www.inegi.org.mx/desarrollosocial/lp/'
+      },
+      canastasCompradas: {
+        titulo: 'Canastas alimentarias urbanas que cubre',
+        institucion: 'Cálculo propio sobre CONASAMI y CONEVAL/INEGI',
+        serie: 'Razón salario mínimo mensual / LPEI alimentaria urbana de diciembre',
+        formula: 'salarioMensual / canasta',
+        url: 'https://www.coneval.org.mx/Medicion/MP/Paginas/Lineas-de-pobreza-por-ingresos.aspx'
+      },
+      gobierno: {
+        titulo: 'Gobierno / Presidente al 31 de diciembre',
+        institucion: 'Presidencia de la República / Diario Oficial de la Federación',
+        serie: 'Titular del Poder Ejecutivo Federal vigente el 31 de diciembre de cada año',
+        formula: 'Convención al 31-dic (transiciones 1-dic-1988..2018 y 1-oct-2024)',
+        url: 'https://www.gob.mx/presidencia'
+      },
+      decada: {
+        titulo: 'Década',
+        institucion: 'Clasificación cronológica del tablero',
+        serie: 'Agrupación decenal (1988–1989 y 2020–2026 son parciales)',
+        formula: 'Math.floor(anio / 10) * 10',
+        url: 'https://www.gob.mx/conasami'
+      }
+    });
+
+    const RECONVERSIONES = Object.freeze([
+      Object.freeze({
+        anio: 1993,
+        de: 'MXP',
+        a: 'MXN',
+        factor: 1000,
+        decreto: 'Decreto DOF 22-jun-1992 (en vigor 1-ene-1993: 1 Nuevo Peso = 1,000 pesos anteriores; desde 1996 se denomina Peso / MXN)'
+      })
+    ]);
+
+    // Datos oficiales verificados (1987 es ancla oculta para variación de 1988).
+    // Montos monetarios de 1987–1992 en pesos viejos (MXP); 1993–2026 en MXN.
+    const RAW_DATA = Object.freeze([
+      { anio: 1987, salario: 6470, moneda: 'MXP', inflacionDic: 159.17, tipoCambio: null, canasta: null, gobierno: 'Miguel de la Madrid Hurtado', nota: 'Ancla 16-dic-1987 ($6,470 MXP; 5 ajustes en 1987; PSE dic-1987).' },
+      { anio: 1988, salario: 8000, moneda: 'MXP', inflacionDic: 51.66, tipoCambio: 2287.1, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene: $7,765; 1-mar: $8,000 MXP. PECE/PSE. Transición presidencial 1-dic-1988.' },
+      { anio: 1989, salario: 10080, moneda: 'MXP', inflacionDic: 19.70, tipoCambio: 2481.6, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene: $8,640; 1-jul: $9,160; 4-dic: $10,080 MXP.' },
+      { anio: 1990, salario: 11900, moneda: 'MXP', inflacionDic: 29.93, tipoCambio: 2838.5, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene: $10,080; 16-nov: $11,900 MXP.' },
+      { anio: 1991, salario: 13330, moneda: 'MXP', inflacionDic: 18.79, tipoCambio: 3018.5, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene: $11,900; 11-nov: $13,330 MXP.' },
+      { anio: 1992, salario: 13330, moneda: 'MXP', inflacionDic: 11.94, tipoCambio: 3094.5, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: 'Vigente todo 1992 desde 11-nov-1991 ($13,330 MXP; 0% dic-dic). Serie CONEVAL inicia ene-1992 (sin tabulado homologado LPEI aquí).' },
+      { anio: 1993, salario: 14.27, moneda: 'MXN', inflacionDic: 8.01, tipoCambio: 3.1152, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene-1993 entra en vigor Nuevo Peso (1 N$/MXN = 1,000 MXP).' },
+      { anio: 1994, salario: 15.27, moneda: 'MXN', inflacionDic: 7.05, tipoCambio: 3.3890, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: 'Crisis cambiaria dic-1994 ("Error de diciembre"). Transición presidencial 1-dic-1994.' },
+      { anio: 1995, salario: 20.15, moneda: 'MXN', inflacionDic: 51.97, tipoCambio: 6.4268, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: '1-ene: $16.34; 1-abr: $18.30; 4-dic: $20.15 MXN. Libre flotación cambiaria.' },
+      { anio: 1996, salario: 26.45, moneda: 'MXN', inflacionDic: 27.70, tipoCambio: 7.5992, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: '1-ene: $20.15; 1-abr: $22.60; 3-dic: $26.45 MXN.' },
+      { anio: 1997, salario: 26.45, moneda: 'MXN', inflacionDic: 15.72, tipoCambio: 7.9167, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: 'Ajuste anticipado el 3-dic-1996; sin ajuste en dic-1997.' },
+      { anio: 1998, salario: 34.45, moneda: 'MXN', inflacionDic: 18.61, tipoCambio: 9.1537, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: '1-ene: $30.20; 3-dic: $34.45 MXN.' },
+      { anio: 1999, salario: 34.45, moneda: 'MXN', inflacionDic: 12.32, tipoCambio: 9.5532, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: 'Ajuste anticipado el 3-dic-1998; sin ajuste en dic-1999.' },
+      { anio: 2000, salario: 37.90, moneda: 'MXN', inflacionDic: 8.96, tipoCambio: 9.4568, canasta: null, gobierno: 'Vicente Fox Quesada', nota: 'Transición presidencial 1-dic-2000.' },
+      { anio: 2001, salario: 40.35, moneda: 'MXN', inflacionDic: 4.40, tipoCambio: 9.3360, canasta: null, gobierno: 'Vicente Fox Quesada', nota: 'Adopción de esquema de objetivos de inflación por Banxico.' },
+      { anio: 2002, salario: 42.15, moneda: 'MXN', inflacionDic: 5.70, tipoCambio: 9.6714, canasta: null, gobierno: 'Vicente Fox Quesada', nota: '' },
+      { anio: 2003, salario: 43.65, moneda: 'MXN', inflacionDic: 3.98, tipoCambio: 10.7913, canasta: null, gobierno: 'Vicente Fox Quesada', nota: '' },
+      { anio: 2004, salario: 45.24, moneda: 'MXN', inflacionDic: 5.19, tipoCambio: 11.2871, canasta: null, gobierno: 'Vicente Fox Quesada', nota: '' },
+      { anio: 2005, salario: 46.80, moneda: 'MXN', inflacionDic: 3.33, tipoCambio: 10.8895, canasta: null, gobierno: 'Vicente Fox Quesada', nota: '' },
+      { anio: 2006, salario: 48.67, moneda: 'MXN', inflacionDic: 4.05, tipoCambio: 10.9034, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: 'Transición presidencial 1-dic-2006.' },
+      { anio: 2007, salario: 50.57, moneda: 'MXN', inflacionDic: 3.76, tipoCambio: 10.9274, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: '' },
+      { anio: 2008, salario: 52.59, moneda: 'MXN', inflacionDic: 6.53, tipoCambio: 11.1438, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: 'Inicio de crisis financiera global.' },
+      { anio: 2009, salario: 54.80, moneda: 'MXN', inflacionDic: 3.57, tipoCambio: 13.4983, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: 'Depreciación cambiaria por recesión global.' },
+      { anio: 2010, salario: 57.46, moneda: 'MXN', inflacionDic: 4.40, tipoCambio: 12.6287, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: '' },
+      { anio: 2011, salario: 59.82, moneda: 'MXN', inflacionDic: 3.82, tipoCambio: 12.4301, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: 'Desde jul-2011 INEGI asume el cálculo oficial del INPC.' },
+      { anio: 2012, salario: 62.33, moneda: 'MXN', inflacionDic: 3.57, tipoCambio: 13.1689, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '27-nov-2012 se fusionan Áreas A y B. Transición presidencial 1-dic-2012.' },
+      { anio: 2013, salario: 64.76, moneda: 'MXN', inflacionDic: 3.97, tipoCambio: 12.7696, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '' },
+      { anio: 2014, salario: 67.29, moneda: 'MXN', inflacionDic: 4.08, tipoCambio: 13.3032, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '' },
+      { anio: 2015, salario: 70.10, moneda: 'MXN', inflacionDic: 2.13, tipoCambio: 15.8810, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '1-oct-2015 se unifica el país en un solo Salario Mínimo Único Nacional.' },
+      { anio: 2016, salario: 73.04, moneda: 'MXN', inflacionDic: 3.36, tipoCambio: 18.6886, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '' },
+      { anio: 2017, salario: 88.36, moneda: 'MXN', inflacionDic: 6.77, tipoCambio: 18.9066, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '1-ene: $80.04; 1-dic: $88.36 MXN (aplicación de Monto Independiente de Recuperación, MIR).' },
+      { anio: 2018, salario: 88.36, moneda: 'MXN', inflacionDic: 4.83, tipoCambio: 19.2373, canasta: 1586.96, gobierno: 'Andrés Manuel López Obrador', nota: 'Ajuste anticipado el 1-dic-2017. Inicio de serie homologada LPEI ENIGH 2016. Transición 1-dic-2018.' },
+      { anio: 2019, salario: 102.68, moneda: 'MXN', inflacionDic: 2.83, tipoCambio: 19.2574, canasta: 1637.36, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (se crea Zona Libre de la Frontera Norte ZLFN en $176.72).' },
+      { anio: 2020, salario: 123.22, moneda: 'MXN', inflacionDic: 3.15, tipoCambio: 21.4976, canasta: 1713.89, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (ZLFN $185.56). Pandemia COVID-19.' },
+      { anio: 2021, salario: 141.70, moneda: 'MXN', inflacionDic: 7.36, tipoCambio: 20.2822, canasta: 1901.66, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (ZLFN $213.39).' },
+      { anio: 2022, salario: 172.87, moneda: 'MXN', inflacionDic: 7.82, tipoCambio: 20.1218, canasta: 2124.70, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (ZLFN $260.34).' },
+      { anio: 2023, salario: 207.44, moneda: 'MXN', inflacionDic: 4.66, tipoCambio: 17.7340, canasta: 2269.57, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (ZLFN $312.41).' },
+      { anio: 2024, salario: 248.93, moneda: 'MXN', inflacionDic: 4.21, tipoCambio: 18.3300, canasta: 2363.67, gobierno: 'Claudia Sheinbaum Pardo', nota: 'Zona General (ZLFN $374.89). Transición presidencial 1-oct-2024.' },
+      { anio: 2025, salario: 278.80, moneda: 'MXN', inflacionDic: 3.69, tipoCambio: 19.2000, canasta: 2467.15, gobierno: 'Claudia Sheinbaum Pardo', nota: 'Zona General (ZLFN $419.88). INEGI asume medición de Líneas de Pobreza desde jul-2025.' },
+      { anio: 2026, salario: 315.04, moneda: 'MXN', inflacionDic: null, tipoCambio: null, canasta: null, gobierno: 'Claudia Sheinbaum Pardo', nota: 'Zona General (ZLFN $440.87). Año en curso: cierre anual dic-dic de inflación, tipo de cambio y canasta aún N/D.' }
+    ].map((row) => Object.freeze(row)));
+
+    // ===== LÓGICA =====
+    const THEME_ALLOWLIST = Object.freeze(['light', 'dark']);
+    const FORMATTER_CACHE = new Map();
+
+    function isValidNumber(val) {
+      return typeof val === 'number' && Number.isFinite(val);
+    }
+
+    function getNumberFormatter(locale, options) {
+      const key = `${locale}|${JSON.stringify(options)}`;
+      let nf = FORMATTER_CACHE.get(key);
+      if (!nf) {
+        nf = new Intl.NumberFormat(locale, options);
+        FORMATTER_CACHE.set(key, nf);
+      }
+      return nf;
+    }
+
+    /** Formatea un monto en la moneda vigente de CONFIG; devuelve 'N/D' si no es finito. */
+    function fmtMoneda(val, cfg = CONFIG) {
+      if (!isValidNumber(val)) return 'N/D';
+      return getNumberFormatter(cfg.locale, {
+        style: 'currency',
+        currency: cfg.monedaISO,
+        minimumFractionDigits: cfg.decimalesMoneda,
+        maximumFractionDigits: cfg.decimalesMoneda
+      }).format(val);
+    }
+
+    /** Formatea un monto equivalente en dólares estadounidenses con prefijo US$. */
+    function fmtUSD(val, cfg = CONFIG) {
+      if (!isValidNumber(val)) return 'N/D';
+      const absFormatted = getNumberFormatter(cfg.locale, {
+        minimumFractionDigits: cfg.decimalesMoneda,
+        maximumFractionDigits: cfg.decimalesMoneda
+      }).format(Math.abs(val));
+      return val < 0 ? `-US$${absFormatted}` : `US$${absFormatted}`;
+    }
+
+    /** Formatea porcentaje a decimalesPct; opcionalmente muestra signo + para positivos. */
+    function fmtPct(val, cfg = CONFIG, opts = {}) {
+      if (!isValidNumber(val)) return 'N/D';
+      const formatted = getNumberFormatter(cfg.locale, {
+        minimumFractionDigits: cfg.decimalesPct,
+        maximumFractionDigits: cfg.decimalesPct,
+        signDisplay: opts.signed ? 'exceptZero' : 'auto'
+      }).format(val);
+      return `${formatted}%`;
+    }
+
+    /** Formatea un número decimal genérico según locale de CONFIG. */
+    function fmtNum(val, cfg = CONFIG, decimals = 2, useGrouping = true) {
+      if (!isValidNumber(val)) return 'N/D';
+      return getNumberFormatter(cfg.locale, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+        useGrouping
+      }).format(val);
+    }
+
+    /** Resuelve el tema activo validando contra lista blanca. Puro. */
+    function resolveTheme(storedValue, prefersDark) {
+      if (THEME_ALLOWLIST.includes(storedValue)) return storedValue;
+      return prefersDark ? 'dark' : 'light';
+    }
+
+    /** Lee el tema guardado en storage validando lista blanca y errores. */
+    function safeGetTheme(storage, key) {
+      if (!storage || typeof storage.getItem !== 'function') return null;
+      try {
+        const val = storage.getItem(key);
+        return THEME_ALLOWLIST.includes(val) ? val : null;
+      } catch (_err) {
+        return null;
+      }
+    }
+
+    /** Guarda el tema en storage solo si pertenece a la lista blanca. */
+    function safeSetTheme(storage, key, theme) {
+      if (!THEME_ALLOWLIST.includes(theme)) return false;
+      if (!storage || typeof storage.setItem !== 'function') return false;
+      try {
+        storage.setItem(key, theme);
+        return true;
+      } catch (_err) {
+        return false;
+      }
+    }
+
+    function applyTheme(theme) {
+      const valid = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', valid);
+      const btn = document.getElementById('btn-tema');
+      if (btn) {
+        const isDark = valid === 'dark';
+        btn.setAttribute('aria-pressed', String(isDark));
+        btn.textContent = isDark ? 'Tema claro' : 'Tema oscuro';
+      }
+    }
+
+    function setupTheme() {
+      let storage = null;
+      try {
+        storage = window.localStorage;
+      } catch (_err) {
+        storage = null;
+      }
+      const media = typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : { matches: false };
+      const stored = safeGetTheme(storage, CONFIG.storageKeyTema);
+      applyTheme(resolveTheme(stored, Boolean(media.matches)));
+
+      const btn = document.getElementById('btn-tema');
+      if (btn) {
+        btn.addEventListener('click', () => {
+          const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+          const next = current === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          safeSetTheme(storage, CONFIG.storageKeyTema, next);
+          if (typeof renderCharts === 'function') renderCharts();
+        });
+      }
+
+      if (typeof media.addEventListener === 'function') {
+        media.addEventListener('change', (ev) => {
+          if (safeGetTheme(storage, CONFIG.storageKeyTema) === null) {
+            applyTheme(resolveTheme(null, ev.matches));
+            if (typeof renderCharts === 'function') renderCharts();
+          }
+        });
+      }
+    }
+
+    function setupHeaderAndMethodology() {
+      const titleEl = document.getElementById('header-title');
+      const metaEl = document.getElementById('header-meta');
+      if (titleEl) {
+        titleEl.textContent = `Evolución del Salario Mínimo en ${CONFIG.pais} (${CONFIG.anioInicio}–${CONFIG.anioFin})`;
+      }
+      if (metaEl) {
+        const unitLabel = CONFIG.unidadBase === 'diario' ? 'salario diario' : 'salario mensual';
+        metaEl.textContent = `Moneda vigente: ${CONFIG.monedaISO} (${CONFIG.monedaSimbolo}) · Unidad legal: ${unitLabel} (factor ${CONFIG.factorDiasMes} días/mes) · Datos embebidos de fuentes oficiales`;
+      }
+
+      const btnNota = document.getElementById('btn-nota');
+      const panelNota = document.getElementById('nota-metodologica');
+      const btnCerrar = document.getElementById('btn-cerrar-nota');
+      if (!btnNota || !panelNota) return;
+
+      function setMethodologyOpen(open, restoreFocus) {
+        panelNota.hidden = !open;
+        btnNota.setAttribute('aria-expanded', String(open));
+        if (open) {
+          panelNota.setAttribute('tabindex', '-1');
+          panelNota.focus();
+        } else if (restoreFocus) {
+          btnNota.focus();
+        }
+      }
+
+      btnNota.addEventListener('click', () => {
+        const isOpen = btnNota.getAttribute('aria-expanded') === 'true';
+        setMethodologyOpen(!isOpen, false);
+      });
+
+      if (btnCerrar) {
+        btnCerrar.addEventListener('click', () => {
+          setMethodologyOpen(false, true);
+        });
+      }
+
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key !== 'Escape') return;
+        const pop = document.getElementById('fuente-popover');
+        if (pop && !pop.hidden) {
+          closeSourcePopover(true);
+          return;
+        }
+        if (!panelNota.hidden) {
+          setMethodologyOpen(false, true);
+        }
+      });
+    }
+
+    function finiteOrNull(val) {
+      return isValidNumber(val) ? val : null;
+    }
+
+    function safeDiv(num, den) {
+      if (!isValidNumber(num) || !isValidNumber(den) || den <= 0) return null;
+      return finiteOrNull(num / den);
+    }
+
+    /** Producto de factores de reconversión posteriores al año dado. Puro. */
+    function getReconversionFactor(anio, reconversiones = RECONVERSIONES) {
+      if (!Array.isArray(reconversiones)) return 1;
+      let factor = 1;
+      for (const r of reconversiones) {
+        if (r && isValidNumber(r.anio) && r.anio > anio && isValidNumber(r.factor) && r.factor > 0) {
+          factor *= r.factor;
+        }
+      }
+      return factor;
+    }
+
+    /** Aumento real en % con fórmula multiplicativa exacta; null si falta algún insumo. Puro. */
+    function realIncreasePct(nominalPct, inflationPct) {
+      if (!isValidNumber(nominalPct) || !isValidNumber(inflationPct)) return null;
+      const denom = 1 + inflationPct / 100;
+      if (denom <= 0) return null;
+      return finiteOrNull(((1 + nominalPct / 100) / denom - 1) * 100);
+    }
+
+    function classifyDecade(anio, cfg = CONFIG) {
+      const decStart = Math.floor(anio / 10) * 10;
+      const decEnd = decStart + 9;
+      if (decStart < cfg.anioInicio) {
+        return `${cfg.anioInicio}-${decEnd} (parcial)`;
+      }
+      if (decEnd > cfg.anioFin) {
+        return `${decStart}-${decEnd} (parcial)`;
+      }
+      return `${decStart}-${decEnd}`;
+    }
+
+    /** Enriquece RAW_DATA de forma pura sin mutar la entrada ni tocar el DOM. */
+    function enrichData(raw, cfg = CONFIG, reconversiones = RECONVERSIONES) {
+      if (!Array.isArray(raw) || raw.length === 0) return [];
+      const sorted = raw
+        .map((r) => ({ ...r }))
+        .sort((a, b) => a.anio - b.anio);
+
+      const staged = sorted.map((row) => {
+        const factor = getReconversionFactor(row.anio, reconversiones);
+        const rawSal = finiteOrNull(row.salario);
+        const convertedSal = rawSal !== null ? finiteOrNull(rawSal / factor) : null;
+
+        let salarioDiario = null;
+        let salarioMensual = null;
+        if (convertedSal !== null) {
+          if (cfg.unidadBase === 'diario') {
+            salarioDiario = convertedSal;
+            salarioMensual = finiteOrNull(convertedSal * cfg.factorDiasMes);
+          } else {
+            salarioMensual = convertedSal;
+            salarioDiario = safeDiv(convertedSal, cfg.factorDiasMes);
+          }
+        }
+
+        const rawTc = finiteOrNull(row.tipoCambio);
+        const tipoCambio = rawTc !== null && rawTc > 0 ? finiteOrNull(rawTc / factor) : null;
+        const rawCanasta = finiteOrNull(row.canasta);
+        const canasta = rawCanasta !== null && rawCanasta > 0 ? finiteOrNull(rawCanasta / factor) : null;
+        const inflacionDic = finiteOrNull(row.inflacionDic);
+
+        return {
+          anio: row.anio,
+          monedaOrigen: row.moneda || cfg.monedaISO,
+          salarioDiario,
+          salarioMensual,
+          aumentoAbs: null,
+          aumentoNomPct: null,
+          inflacionDic,
+          aumentoRealPct: null,
+          ipc: null,
+          salarioReal: null,
+          tipoCambio,
+          salarioUSD: safeDiv(salarioMensual, tipoCambio),
+          canasta,
+          canastasCompradas: safeDiv(salarioMensual, canasta),
+          gobierno: String(row.gobierno || ''),
+          decada: classifyDecade(row.anio, cfg),
+          nota: String(row.nota || ''),
+          hiperinflacion: inflacionDic !== null && inflacionDic > cfg.umbralHiperinflacion,
+          nominalMenorInflacion: false,
+          reconvertido: factor > 1
+        };
+      });
+
+      for (let i = 1; i < staged.length; i += 1) {
+        const prev = staged[i - 1];
+        const curr = staged[i];
+        if (curr.anio !== prev.anio + 1) continue;
+        if (isValidNumber(curr.salarioMensual) && isValidNumber(prev.salarioMensual)) {
+          curr.aumentoAbs = finiteOrNull(curr.salarioMensual - prev.salarioMensual);
+          if (prev.salarioMensual > 0) {
+            curr.aumentoNomPct = finiteOrNull((curr.salarioMensual / prev.salarioMensual - 1) * 100);
+          }
+        }
+        curr.aumentoRealPct = realIncreasePct(curr.aumentoNomPct, curr.inflacionDic);
+        curr.nominalMenorInflacion =
+          isValidNumber(curr.aumentoNomPct) &&
+          isValidNumber(curr.inflacionDic) &&
+          curr.aumentoNomPct < curr.inflacionDic;
+      }
+
+      // Encadenar IPC hacia atrás desde el último año visible con inflación conocida
+      let baseIdx = -1;
+      for (let i = staged.length - 1; i >= 0; i -= 1) {
+        const r = staged[i];
+        if (r.anio >= cfg.anioInicio && r.anio <= cfg.anioFin &&
+            isValidNumber(r.inflacionDic) && (1 + r.inflacionDic / 100) > 0) {
+          baseIdx = i;
+          break;
+        }
+      }
+
+      if (baseIdx >= 0) {
+        let factorBase = 1;
+        staged[baseIdx].ipc = 100;
+        staged[baseIdx].salarioReal = staged[baseIdx].salarioMensual;
+
+        let broken = false;
+        for (let i = baseIdx - 1; i >= 0; i -= 1) {
+          const next = staged[i + 1];
+          const curr = staged[i];
+          if (!broken && next.anio === curr.anio + 1 &&
+              isValidNumber(next.inflacionDic) && (1 + next.inflacionDic / 100) > 0) {
+            factorBase *= (1 + next.inflacionDic / 100);
+            curr.ipc = finiteOrNull(100 / factorBase);
+            curr.salarioReal = isValidNumber(curr.salarioMensual)
+              ? finiteOrNull(curr.salarioMensual * factorBase)
+              : null;
+          } else {
+            broken = true;
+            curr.ipc = null;
+            curr.salarioReal = null;
+          }
+        }
+      }
+
+      return staged.filter((r) => r.anio >= cfg.anioInicio && r.anio <= cfg.anioFin);
+    }
+    const COLUMNS = Object.freeze([
+      { key: 'anio', label: 'Año', type: 'int', decimals: 0, align: 'left', format: (v) => (isValidNumber(v) ? String(v) : 'N/D') },
+      { key: 'salarioDiario', label: 'Salario diario', type: 'num', decimals: 2, align: 'right', format: (v, cfg) => fmtMoneda(v, cfg) },
+      { key: 'salarioMensual', label: 'Salario mensual (×30.4)', type: 'num', decimals: 2, align: 'right', format: (v, cfg) => fmtMoneda(v, cfg) },
+      { key: 'aumentoAbs', label: 'Aumento mensual ($)', type: 'num', decimals: 2, align: 'right', signed: true, format: (v, cfg) => fmtMoneda(v, cfg) },
+      { key: 'aumentoNomPct', label: 'Aumento nominal (%)', type: 'num', decimals: 1, align: 'right', signed: true, format: (v, cfg) => fmtPct(v, cfg, { signed: true }) },
+      { key: 'inflacionDic', label: 'Inflación dic-dic (%)', type: 'num', decimals: 1, align: 'right', format: (v, cfg) => fmtPct(v, cfg) },
+      { key: 'aumentoRealPct', label: 'Aumento real (%)', type: 'num', decimals: 1, align: 'right', signed: true, format: (v, cfg) => fmtPct(v, cfg, { signed: true }) },
+      { key: 'salarioReal', label: 'Salario real (base dic-2025)', type: 'num', decimals: 2, align: 'right', format: (v, cfg) => fmtMoneda(v, cfg) },
+      { key: 'tipoCambio', label: 'Tipo de cambio (MXN/USD)', type: 'num', decimals: 2, align: 'right', format: (v, cfg) => fmtNum(v, cfg, 2) },
+      { key: 'salarioUSD', label: 'Salario mensual (USD)', type: 'num', decimals: 2, align: 'right', format: (v, cfg) => fmtUSD(v, cfg) },
+      { key: 'canasta', label: 'Canasta alimentaria urbana', type: 'num', decimals: 2, align: 'right', format: (v, cfg) => fmtMoneda(v, cfg) },
+      { key: 'canastasCompradas', label: 'Canastas que cubre', type: 'num', decimals: 2, align: 'right', format: (v, cfg) => fmtNum(v, cfg, 2) },
+      { key: 'gobierno', label: 'Gobierno (31-dic)', type: 'str', decimals: 0, align: 'left', format: (v) => (v ? String(v) : 'N/D') },
+      { key: 'decada', label: 'Década', type: 'str', decimals: 0, align: 'left', format: (v) => (v ? String(v) : 'N/D') }
+    ]);
+
+    const appState = {
+      allData: [],
+      filteredData: [],
+      sortKey: 'anio',
+      sortDir: 'asc',
+      page: 1,
+      pageSize: 25,
+      symlog: false,
+      g5GroupBy: 'gobierno',
+      filters: {
+        anioMin: CONFIG.anioInicio,
+        anioMax: CONFIG.anioFin,
+        decada: 'todas',
+        gobierno: 'todos',
+        aumentoRealMin: '',
+        soloPerdidaNominal: false,
+        searchQuery: ''
+      },
+      activeSourceBtn: null,
+      searchTimerId: null
+    };
+
+    /** Ordena filas manteniendo valores nulos/vacíos siempre al final. Puro. */
+    function sortRows(rows, colKey, dir = 'asc', locale = CONFIG.locale) {
+      if (!Array.isArray(rows)) return [];
+      const factor = dir === 'desc' ? -1 : 1;
+      return rows.slice().sort((a, b) => {
+        const va = a ? a[colKey] : null;
+        const vb = b ? b[colKey] : null;
+        const aEmpty = va === null || va === undefined || va === '' || (typeof va === 'number' && !Number.isFinite(va));
+        const bEmpty = vb === null || vb === undefined || vb === '' || (typeof vb === 'number' && !Number.isFinite(vb));
+        if (aEmpty && bEmpty) return (a.anio || 0) - (b.anio || 0);
+        if (aEmpty) return 1;
+        if (bEmpty) return -1;
+
+        let cmp = 0;
+        if (typeof va === 'number' && typeof vb === 'number') {
+          cmp = va - vb;
+        } else {
+          cmp = String(va).localeCompare(String(vb), locale, { sensitivity: 'base' });
+        }
+        if (cmp !== 0) return cmp * factor;
+        return (a.anio || 0) - (b.anio || 0);
+      });
+    }
+
+    /** Normaliza texto eliminando diacríticos para búsqueda insensible a acentos. Puro. */
+    function normalizeText(text) {
+      if (text === null || text === undefined) return '';
+      return String(text)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+    }
+
+    /** Verifica si una fila coincide con la consulta de búsqueda. Puro. */
+    function matchesSearch(row, query) {
+      const q = normalizeText(query);
+      if (!q) return true;
+      const haystack = normalizeText(
+        `${row.anio || ''} ${row.gobierno || ''} ${row.decada || ''} ${row.nota || ''}`
+      );
+      return haystack.includes(q);
+    }
+
+    /** Pagina filas y devuelve límites seguros. Puro. */
+    function paginateRows(rows, page, pageSize) {
+      const list = Array.isArray(rows) ? rows : [];
+      const size = Math.max(1, Number(pageSize) || 25);
+      const total = list.length;
+      const totalPages = Math.max(1, Math.ceil(total / size));
+      const safePage = Math.min(Math.max(1, Number(page) || 1), totalPages);
+      if (total === 0) {
+        return { pageRows: [], page: 1, totalPages: 1, start: 0, end: 0, total: 0 };
+      }
+      const startIdx = (safePage - 1) * size;
+      const pageRows = list.slice(startIdx, startIdx + size);
+      return {
+        pageRows,
+        page: safePage,
+        totalPages,
+        start: startIdx + 1,
+        end: startIdx + pageRows.length,
+        total
+      };
+    }
+
+    /** Filtra el arreglo enriquecido aplicando todos los criterios AND. Puro. */
+    function filterData(data, filters = appState.filters, cfg = CONFIG) {
+      if (!Array.isArray(data)) return [];
+      const f = filters || {};
+      const minYear = isValidNumber(Number(f.anioMin)) && f.anioMin !== '' ? Number(f.anioMin) : cfg.anioInicio;
+      const maxYear = isValidNumber(Number(f.anioMax)) && f.anioMax !== '' ? Number(f.anioMax) : cfg.anioFin;
+      const hasRealMin = f.aumentoRealMin !== '' && f.aumentoRealMin !== null && f.aumentoRealMin !== undefined;
+      const realMinVal = hasRealMin ? Number(f.aumentoRealMin) : null;
+      const useRealMin = hasRealMin && Number.isFinite(realMinVal);
+
+      return data.filter((row) => {
+        if (row.anio < minYear || row.anio > maxYear) return false;
+        if (f.decada && f.decada !== 'todas' && row.decada !== f.decada) return false;
+        if (f.gobierno && f.gobierno !== 'todos' && row.gobierno !== f.gobierno) return false;
+        if (useRealMin && (!isValidNumber(row.aumentoRealPct) || row.aumentoRealPct <= realMinVal)) return false;
+        if (f.soloPerdidaNominal && !row.nominalMenorInflacion) return false;
+        if (!matchesSearch(row, f.searchQuery)) return false;
+        return true;
+      });
+    }
+
+    /** Cuenta los filtros activos respecto al estado inicial. Puro. */
+    function countActiveFilters(filters = appState.filters, cfg = CONFIG) {
+      if (!filters) return 0;
+      let count = 0;
+      if (Number(filters.anioMin) > cfg.anioInicio) count += 1;
+      if (Number(filters.anioMax) < cfg.anioFin) count += 1;
+      if (filters.decada && filters.decada !== 'todas') count += 1;
+      if (filters.gobierno && filters.gobierno !== 'todos') count += 1;
+      if (filters.aumentoRealMin !== '' && filters.aumentoRealMin !== null &&
+          filters.aumentoRealMin !== undefined && Number.isFinite(Number(filters.aumentoRealMin))) {
+        count += 1;
+      }
+      if (filters.soloPerdidaNominal) count += 1;
+      if (normalizeText(filters.searchQuery) !== '') count += 1;
+      return count;
+    }
+
+    function closeSourcePopover(restoreFocus) {
+      const pop = document.getElementById('fuente-popover');
+      if (!pop || pop.hidden) return;
+      pop.hidden = true;
+      const trigger = appState.activeSourceBtn;
+      appState.activeSourceBtn = null;
+      if (trigger) {
+        trigger.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) trigger.focus();
+      }
+    }
+
+    function openSourcePopover(colKey, triggerBtn, isAllND) {
+      const pop = document.getElementById('fuente-popover');
+      const titleEl = document.getElementById('fuente-popover-titulo');
+      const bodyEl = document.getElementById('fuente-popover-body');
+      if (!pop || !titleEl || !bodyEl) return;
+
+      if (appState.activeSourceBtn === triggerBtn && !pop.hidden) {
+        closeSourcePopover(false);
+        return;
+      }
+      if (appState.activeSourceBtn && appState.activeSourceBtn !== triggerBtn) {
+        appState.activeSourceBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      const src = FUENTES[colKey] || {};
+      titleEl.textContent = src.titulo || colKey;
+      const entries = [
+        ['Institución', src.institucion || 'N/D'],
+        ['Serie', src.serie || 'N/D'],
+        ['Fórmula / criterio', src.formula || 'N/D'],
+        ['URL oficial', src.url || 'N/D']
+      ];
+      if (isAllND) {
+        entries.push(['Estado en selección', '100% N/D para el rango o filtros actuales (sin dato oficial publicado o aplicable en este corte).']);
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const [k, v] of entries) {
+        const dt = document.createElement('dt');
+        dt.textContent = k;
+        const dd = document.createElement('dd');
+        dd.textContent = v;
+        frag.appendChild(dt);
+        frag.appendChild(dd);
+      }
+      bodyEl.replaceChildren(frag);
+      pop.hidden = false;
+      triggerBtn.setAttribute('aria-expanded', 'true');
+      appState.activeSourceBtn = triggerBtn;
+    }
+
+    function renderTable(rows = appState.filteredData) {
+      const thead = document.getElementById('tabla-head');
+      const tbody = document.getElementById('tabla-body');
+      const emptyEl = document.getElementById('tabla-vacia');
+      const wrapEl = document.getElementById('tabla-wrap');
+      if (!thead || !tbody) return;
+
+      closeSourcePopover(false);
+      const sorted = sortRows(rows, appState.sortKey, appState.sortDir, CONFIG.locale);
+      const headRow = document.createElement('tr');
+
+      for (const col of COLUMNS) {
+        const th = document.createElement('th');
+        th.setAttribute('scope', 'col');
+        const isSorted = appState.sortKey === col.key;
+        if (isSorted) {
+          th.setAttribute('aria-sort', appState.sortDir === 'desc' ? 'descending' : 'ascending');
+        }
+
+        const inner = document.createElement('div');
+        inner.className = 'th-inner';
+
+        const sortBtn = document.createElement('button');
+        sortBtn.type = 'button';
+        sortBtn.className = 'sort-btn';
+        const arrow = isSorted ? (appState.sortDir === 'desc' ? ' ↓' : ' ↑') : '';
+        sortBtn.textContent = `${col.label}${arrow}`;
+        sortBtn.addEventListener('click', () => {
+          if (appState.sortKey === col.key) {
+            appState.sortDir = appState.sortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            appState.sortKey = col.key;
+            appState.sortDir = 'asc';
+          }
+          appState.page = 1;
+          renderTable(appState.filteredData);
+        });
+
+        const isAllND = col.type === 'num' && sorted.length > 0 && sorted.every((r) => !isValidNumber(r[col.key]));
+        const infoBtn = document.createElement('button');
+        infoBtn.type = 'button';
+        infoBtn.className = 'info-btn';
+        infoBtn.textContent = 'i';
+        infoBtn.setAttribute('aria-label', `Fuente y fórmula de ${col.label}`);
+        infoBtn.setAttribute('aria-controls', 'fuente-popover');
+        infoBtn.setAttribute('aria-expanded', 'false');
+        infoBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          openSourcePopover(col.key, infoBtn, isAllND);
+        });
+
+        inner.appendChild(sortBtn);
+        inner.appendChild(infoBtn);
+        th.appendChild(inner);
+
+        if (isAllND) {
+          const ndBadge = document.createElement('span');
+          ndBadge.className = 'col-nd-badge';
+          ndBadge.textContent = '100% N/D';
+          th.appendChild(ndBadge);
+        }
+        headRow.appendChild(th);
+      }
+      thead.replaceChildren(headRow);
+
+      const btnExport = document.getElementById('btn-export-csv');
+      if (btnExport) btnExport.disabled = sorted.length === 0;
+
+      if (sorted.length === 0) {
+        tbody.replaceChildren();
+        if (emptyEl) emptyEl.hidden = false;
+        if (wrapEl) wrapEl.hidden = true;
+        updatePaginationUI({ page: 1, totalPages: 1, start: 0, end: 0, total: 0 });
+        return;
+      }
+
+      if (emptyEl) emptyEl.hidden = true;
+      if (wrapEl) wrapEl.hidden = false;
+
+      const paged = paginateRows(sorted, appState.page, appState.pageSize);
+      appState.page = paged.page;
+      updatePaginationUI(paged);
+
+      const pageRows = paged.pageRows;
+      const bodyFrag = document.createDocumentFragment();
+
+      for (const row of pageRows) {
+        const tr = document.createElement('tr');
+        for (const col of COLUMNS) {
+          const td = document.createElement('td');
+          const rawVal = row[col.key];
+          const textVal = col.format(rawVal, CONFIG);
+          td.textContent = textVal;
+          if (col.align === 'right') td.classList.add('num');
+          if (textVal === 'N/D') {
+            td.classList.add('cell-nd');
+          } else if (col.signed && isValidNumber(rawVal)) {
+            td.classList.add(rawVal >= 0 ? 'cell-pos' : 'cell-neg');
+          }
+          if (col.key === 'anio' && row.nota) {
+            td.title = row.nota;
+          }
+          tr.appendChild(td);
+        }
+        bodyFrag.appendChild(tr);
+      }
+      tbody.replaceChildren(bodyFrag);
+    }
+
+    function updatePaginationUI(paged) {
+      const statusEl = document.getElementById('tabla-estado');
+      const infoEl = document.getElementById('paginacion-info');
+      const pageEl = document.getElementById('paginacion-pagina');
+      const btnFirst = document.getElementById('btn-pag-primera');
+      const btnPrev = document.getElementById('btn-pag-anterior');
+      const btnNext = document.getElementById('btn-pag-siguiente');
+      const btnLast = document.getElementById('btn-pag-ultima');
+
+      const msg = paged.total === 0
+        ? 'Mostrando 0 de 0 años'
+        : `Mostrando ${paged.start}–${paged.end} de ${paged.total} años`;
+      if (statusEl) statusEl.textContent = msg;
+      if (infoEl) infoEl.textContent = msg;
+      if (pageEl) pageEl.textContent = `Página ${paged.page} de ${paged.totalPages}`;
+
+      const atStart = paged.total === 0 || paged.page <= 1;
+      const atEnd = paged.total === 0 || paged.page >= paged.totalPages;
+      if (btnFirst) btnFirst.disabled = atStart;
+      if (btnPrev) btnPrev.disabled = atStart;
+      if (btnNext) btnNext.disabled = atEnd;
+      if (btnLast) btnLast.disabled = atEnd;
+    }
+
+    function resetAllFilters() {
+      if (appState.searchTimerId !== null) {
+        clearTimeout(appState.searchTimerId);
+        appState.searchTimerId = null;
+      }
+      appState.filters = {
+        anioMin: CONFIG.anioInicio,
+        anioMax: CONFIG.anioFin,
+        decada: 'todas',
+        gobierno: 'todos',
+        aumentoRealMin: '',
+        soloPerdidaNominal: false,
+        searchQuery: ''
+      };
+      appState.page = 1;
+      const searchInput = document.getElementById('input-buscar');
+      if (searchInput) searchInput.value = '';
+      if (typeof syncFilterControlsFromState === 'function') {
+        syncFilterControlsFromState();
+      }
+      renderAll();
+    }
+
+    /** Calcula promedios excluyendo N/D y conteos válidos por columna numérica. Puro. */
+    function computeTotals(rows) {
+      const list = Array.isArray(rows) ? rows : [];
+      const totalCount = list.length;
+      const byColumn = {};
+      let hasHyperinflation = false;
+
+      for (const r of list) {
+        if (r && r.hiperinflacion) {
+          hasHyperinflation = true;
+          break;
+        }
+      }
+
+      for (const col of COLUMNS) {
+        if (col.type !== 'num') continue;
+        let sum = 0;
+        let validCount = 0;
+        for (const r of list) {
+          const val = r ? r[col.key] : null;
+          if (isValidNumber(val)) {
+            sum += val;
+            validCount += 1;
+          }
+        }
+        byColumn[col.key] = {
+          mean: validCount > 0 ? finiteOrNull(sum / validCount) : null,
+          validCount,
+          totalCount,
+          allNull: validCount === 0
+        };
+      }
+
+      return { byColumn, totalCount, hasHyperinflation };
+    }
+
+    function renderTotals(rows = appState.filteredData) {
+      const tfoot = document.getElementById('tabla-foot');
+      if (!tfoot) return;
+
+      const list = Array.isArray(rows) ? rows : [];
+      if (list.length === 0) {
+        tfoot.replaceChildren();
+        return;
+      }
+
+      const totals = computeTotals(list);
+      const frag = document.createDocumentFragment();
+      const tr = document.createElement('tr');
+      tr.className = 'totals-row';
+
+      for (const col of COLUMNS) {
+        if (col.key === 'anio') {
+          const th = document.createElement('th');
+          th.setAttribute('scope', 'row');
+          th.textContent = 'Promedio (años válidos)';
+          const span = document.createElement('span');
+          span.className = 'total-n';
+          span.textContent = `filas=${totals.totalCount}`;
+          th.appendChild(span);
+          tr.appendChild(th);
+          continue;
+        }
+
+        const td = document.createElement('td');
+        if (col.type === 'num') {
+          td.className = 'num';
+          const info = totals.byColumn[col.key];
+          const formatted = info && info.mean !== null ? col.format(info.mean, CONFIG) : 'N/D';
+          td.textContent = formatted;
+          if (formatted === 'N/D') td.classList.add('cell-nd');
+          const span = document.createElement('span');
+          span.className = 'total-n';
+          span.textContent = `n=${info ? info.validCount : 0}`;
+          td.appendChild(span);
+        } else {
+          td.textContent = '—';
+        }
+        tr.appendChild(td);
+      }
+      frag.appendChild(tr);
+
+      if (totals.hasHyperinflation) {
+        const warnTr = document.createElement('tr');
+        warnTr.className = 'totals-warn-row';
+        const warnTd = document.createElement('td');
+        warnTd.setAttribute('colspan', String(COLUMNS.length));
+        warnTd.textContent = `Advertencia: el subconjunto incluye episodios de hiperinflación (>${CONFIG.umbralHiperinflacion}%); los promedios aritméticos de variaciones porcentuales pueden resultar distorsionados.`;
+        warnTr.appendChild(warnTd);
+        frag.appendChild(warnTr);
+      }
+
+      tfoot.replaceChildren(frag);
+    }
+    /** Transformación logarítmica simétrica (symlog) sobre eje lineal. Puro. */
+    function symlog(v) {
+      if (!isValidNumber(v)) return null;
+      if (v === 0) return 0;
+      return Math.sign(v) * Math.log10(1 + Math.abs(v));
+    }
+
+    /** Inversa de symlog para mostrar valores originales en ticks. Puro. */
+    function symlogInv(y) {
+      if (!isValidNumber(y)) return null;
+      if (y === 0) return 0;
+      return Math.sign(y) * (Math.pow(10, Math.abs(y)) - 1);
+    }
+
+    /** Agrupa promedio de aumento real por gobierno o década en orden cronológico. Puro. */
+    function groupRealIncrease(rows, groupBy = 'gobierno') {
+      if (!Array.isArray(rows) || rows.length === 0) return [];
+      const key = groupBy === 'decada' ? 'decada' : 'gobierno';
+      const ordered = rows.slice().sort((a, b) => (a.anio || 0) - (b.anio || 0));
+      const map = new Map();
+      for (const r of ordered) {
+        const label = r && r[key] ? String(r[key]) : 'N/D';
+        if (!map.has(label)) {
+          map.set(label, { label, sum: 0, n: 0 });
+        }
+        const bucket = map.get(label);
+        if (isValidNumber(r && r.aumentoRealPct)) {
+          bucket.sum += r.aumentoRealPct;
+          bucket.n += 1;
+        }
+      }
+      return Array.from(map.values()).map((b) => ({
+        label: b.label,
+        mean: b.n > 0 ? finiteOrNull(b.sum / b.n) : null,
+        n: b.n
+      }));
+    }
+
+    const chartInstances = new Map();
+
+    function prefersReducedMotion() {
+      return typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    function getChartThemeColors() {
+      const styles = getComputedStyle(document.documentElement);
+      const read = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
+      return {
+        textPrimary: read('--text-primary', '#16181d'),
+        textSecondary: read('--text-secondary', '#484d57'),
+        pos: read('--series-pos', '#0072b2'),
+        neg: read('--series-neg', '#c55300'),
+        neutral: read('--series-neutral', '#5c626d'),
+        grid: read('--series-grid', '#e3dfd6'),
+        surface: read('--bg-surface', '#ffffff')
+      };
+    }
+
+    function destroyChart(canvasId) {
+      const existing = chartInstances.get(canvasId);
+      if (existing) {
+        existing.destroy();
+        chartInstances.delete(canvasId);
+      }
+    }
+
+    function setChartOverlay(overlayId, message) {
+      const el = document.getElementById(overlayId);
+      if (!el) return;
+      if (message) {
+        el.textContent = message;
+        el.hidden = false;
+      } else {
+        el.textContent = '';
+        el.hidden = true;
+      }
+    }
+
+    function renderChartSlot(canvasId, overlayId, hasData, ariaLabel, buildChartConfig) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      canvas.setAttribute('aria-label', ariaLabel);
+
+      const chartAvailable = typeof Chart === 'function' && !window.__chartLoadFailed;
+      if (!chartAvailable) {
+        destroyChart(canvasId);
+        setChartOverlay(overlayId, 'No se pudo cargar Chart.js; tabla, filtros, conclusiones y exportación CSV siguen disponibles.');
+        return;
+      }
+
+      if (!hasData) {
+        destroyChart(canvasId);
+        setChartOverlay(overlayId, 'Sin datos disponibles para los filtros actuales (todo N/D).');
+        return;
+      }
+
+      setChartOverlay(overlayId, '');
+      const reduced = prefersReducedMotion();
+      const chartConfig = buildChartConfig(getChartThemeColors(), reduced);
+
+      // Destruir y recrear limpiamente ante cambios de estructura, escala o tema
+      destroyChart(canvasId);
+      const ctx = canvas.getContext('2d');
+      const instance = new Chart(ctx, chartConfig);
+      if (reduced) instance.update('none');
+      chartInstances.set(canvasId, instance);
+    }
+
+    function summarizeSeries(rows, key, formatter) {
+      let minRow = null;
+      let maxRow = null;
+      let count = 0;
+      for (const r of rows) {
+        const v = r ? r[key] : null;
+        if (!isValidNumber(v)) continue;
+        count += 1;
+        if (!minRow || v < minRow[key]) minRow = r;
+        if (!maxRow || v > maxRow[key]) maxRow = r;
+      }
+      if (count === 0) return 'sin datos válidos';
+      return `${count} años válidos; mínimo ${formatter(minRow[key], CONFIG)} en ${minRow.anio}, máximo ${formatter(maxRow[key], CONFIG)} en ${maxRow.anio}`;
+    }
+
+    function buildChartG1Config(rows, colors, reduced) {
+      const labels = rows.map((r) => String(r.anio));
+      return {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Salario mensual nominal (MXN)',
+              data: rows.map((r) => r.salarioMensual),
+              yAxisID: 'yNom',
+              spanGaps: false,
+              borderColor: colors.neutral,
+              backgroundColor: colors.neutral,
+              borderWidth: 2,
+              pointRadius: 3,
+              tension: 0.15
+            },
+            {
+              label: 'Salario mensual real (dic-2025)',
+              data: rows.map((r) => r.salarioReal),
+              yAxisID: 'yReal',
+              spanGaps: false,
+              borderColor: colors.pos,
+              backgroundColor: colors.pos,
+              borderWidth: 2.5,
+              pointRadius: 3,
+              tension: 0.15
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: reduced ? false : undefined,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: colors.textPrimary } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.parsed && isValidNumber(ctx.parsed.y) ? fmtMoneda(ctx.parsed.y, CONFIG) : 'N/D';
+                  return `${ctx.dataset.label}: ${val}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: colors.textSecondary }, grid: { color: colors.grid } },
+            yNom: {
+              type: 'linear',
+              position: 'left',
+              title: { display: true, text: 'Nominal (MXN)', color: colors.textPrimary },
+              ticks: { color: colors.textSecondary, callback: (v) => fmtMoneda(v, CONFIG) },
+              grid: { color: colors.grid }
+            },
+            yReal: {
+              type: 'linear',
+              position: 'right',
+              title: { display: true, text: 'Real dic-2025 (MXN)', color: colors.pos },
+              ticks: { color: colors.textSecondary, callback: (v) => fmtMoneda(v, CONFIG) },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      };
+    }
+
+    function buildChartG2Config(rows, colors, reduced, useSymlog) {
+      const labels = rows.map((r) => String(r.anio));
+      const rawNom = rows.map((r) => r.aumentoNomPct);
+      const rawInfl = rows.map((r) => r.inflacionDic);
+      const transform = (arr) => (useSymlog ? arr.map((v) => symlog(v)) : arr);
+
+      return {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Aumento nominal (%)',
+              data: transform(rawNom),
+              backgroundColor: colors.pos,
+              borderColor: colors.pos,
+              borderWidth: 1
+            },
+            {
+              label: 'Inflación dic-dic (%)',
+              data: transform(rawInfl),
+              backgroundColor: colors.neg,
+              borderColor: colors.neg,
+              borderWidth: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: reduced ? false : undefined,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: colors.textPrimary } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const sourceArr = ctx.datasetIndex === 0 ? rawNom : rawInfl;
+                  const orig = sourceArr[ctx.dataIndex];
+                  const val = isValidNumber(orig) ? fmtPct(orig, CONFIG, { signed: ctx.datasetIndex === 0 }) : 'N/D';
+                  return `${ctx.dataset.label}: ${val}`;
+                },
+                footer: () => (useSymlog ? 'Escala symlog activa (tooltip muestra valores reales sin transformar).' : '')
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: colors.textSecondary }, grid: { color: colors.grid } },
+            y: {
+              type: 'linear',
+              title: {
+                display: true,
+                text: useSymlog ? 'Variación % (escala symlog)' : 'Variación anual (%)',
+                color: colors.textPrimary
+              },
+              ticks: {
+                color: colors.textSecondary,
+                callback: (v) => fmtPct(useSymlog ? symlogInv(v) : v, CONFIG)
+              },
+              grid: { color: colors.grid }
+            }
+          }
+        }
+      };
+    }
+
+    function buildChartG3Config(rows, colors, reduced) {
+      const labels = rows.map((r) => String(r.anio));
+      const values = rows.map((r) => r.aumentoRealPct);
+      const barColors = values.map((v) => (isValidNumber(v) && v < 0 ? colors.neg : colors.pos));
+
+      return {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Aumento real anual (%)',
+              data: values,
+              backgroundColor: barColors,
+              borderColor: barColors,
+              borderWidth: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: reduced ? false : undefined,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.parsed && isValidNumber(ctx.parsed.y)
+                    ? fmtPct(ctx.parsed.y, CONFIG, { signed: true })
+                    : 'N/D';
+                  return `Variación real: ${val}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: colors.textSecondary }, grid: { color: colors.grid } },
+            y: {
+              type: 'linear',
+              title: { display: true, text: 'Aumento real (%)', color: colors.textPrimary },
+              ticks: { color: colors.textSecondary, callback: (v) => fmtPct(v, CONFIG, { signed: true }) },
+              grid: { color: colors.grid }
+            }
+          }
+        }
+      };
+    }
+
+    function buildChartG5Config(groups, colors, reduced, groupBy) {
+      const labels = groups.map((g) => g.label);
+      const values = groups.map((g) => g.mean);
+      const barColors = values.map((v) => (isValidNumber(v) && v < 0 ? colors.neg : colors.pos));
+
+      return {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: groupBy === 'decada' ? 'Promedio real por década (%)' : 'Promedio real por gobierno (%)',
+              data: values,
+              backgroundColor: barColors,
+              borderColor: barColors,
+              borderWidth: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: reduced ? false : undefined,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const item = groups[ctx.dataIndex];
+                  const val = item && isValidNumber(item.mean)
+                    ? fmtPct(item.mean, CONFIG, { signed: true })
+                    : 'N/D';
+                  return `Promedio anual real: ${val}`;
+                },
+                afterLabel: (ctx) => {
+                  const item = groups[ctx.dataIndex];
+                  return `Años válidos: n = ${item ? item.n : 0}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: colors.textSecondary }, grid: { color: colors.grid } },
+            y: {
+              type: 'linear',
+              title: { display: true, text: 'Promedio real (%)', color: colors.textPrimary },
+              ticks: { color: colors.textSecondary, callback: (v) => fmtPct(v, CONFIG, { signed: true }) },
+              grid: { color: colors.grid }
+            }
+          }
+        }
+      };
+    }
+
+    function buildChartG4Config(rows, colors, reduced) {
+      const labels = rows.map((r) => String(r.anio));
+      return {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Salario mensual equivalente (USD)',
+              data: rows.map((r) => r.salarioUSD),
+              spanGaps: false,
+              borderColor: colors.pos,
+              backgroundColor: colors.pos,
+              borderWidth: 2.5,
+              pointRadius: 3,
+              tension: 0.15
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: reduced ? false : undefined,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: colors.textPrimary } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.parsed && isValidNumber(ctx.parsed.y) ? fmtUSD(ctx.parsed.y, CONFIG) : 'N/D';
+                  return `${ctx.dataset.label}: ${val}`;
+                },
+                footer: () => 'Nota: tipo de cambio promedio anual; posible desfase en devaluaciones abruptas.'
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: colors.textSecondary }, grid: { color: colors.grid } },
+            y: {
+              type: 'linear',
+              ticks: { color: colors.textSecondary, callback: (v) => fmtUSD(v, CONFIG) },
+              grid: { color: colors.grid }
+            }
+          }
+        }
+      };
+    }
+
+    function renderCharts(rows = appState.filteredData) {
+      const list = Array.isArray(rows) ? rows.slice().sort((a, b) => a.anio - b.anio) : [];
+      const hasG1 = list.some((r) => isValidNumber(r.salarioMensual) || isValidNumber(r.salarioReal));
+      const g1Aria = `Gráfica 1: Salario mensual nominal vs real (${summarizeSeries(list, 'salarioReal', fmtMoneda)})`;
+      renderChartSlot('chart-g1', 'overlay-g1', hasG1, g1Aria, (colors, reduced) =>
+        buildChartG1Config(list, colors, reduced)
+      );
+
+      const hasG2 = list.some((r) => isValidNumber(r.aumentoNomPct) || isValidNumber(r.inflacionDic));
+      const badgeHiper = document.getElementById('badge-hiper');
+      if (badgeHiper) {
+        badgeHiper.hidden = !list.some((r) => r.hiperinflacion);
+      }
+      const g2Aria = `Gráfica 2: Aumento nominal (${summarizeSeries(list, 'aumentoNomPct', (v) => fmtPct(v, CONFIG, { signed: true }))}) vs inflación (${summarizeSeries(list, 'inflacionDic', fmtPct)})`;
+      renderChartSlot('chart-g2', 'overlay-g2', hasG2, g2Aria, (colors, reduced) =>
+        buildChartG2Config(list, colors, reduced, appState.symlog)
+      );
+
+      const hasG3 = list.some((r) => isValidNumber(r.aumentoRealPct));
+      const g3Aria = `Gráfica 3: Variación real anual (${summarizeSeries(list, 'aumentoRealPct', (v) => fmtPct(v, CONFIG, { signed: true }))})`;
+      renderChartSlot('chart-g3', 'overlay-g3', hasG3, g3Aria, (colors, reduced) =>
+        buildChartG3Config(list, colors, reduced)
+      );
+
+      const hasG4 = list.some((r) => isValidNumber(r.salarioUSD));
+      const g4Aria = `Gráfica 4: Salario mínimo mensual en USD (${summarizeSeries(list, 'salarioUSD', fmtUSD)})`;
+      renderChartSlot('chart-g4', 'overlay-g4', hasG4, g4Aria, (colors, reduced) =>
+        buildChartG4Config(list, colors, reduced)
+      );
+
+      const groups = groupRealIncrease(list, appState.g5GroupBy);
+      const validGroups = groups.filter((g) => isValidNumber(g.mean));
+      const hasG5 = validGroups.length > 0;
+      const g5Summary = hasG5
+        ? `${validGroups.length} grupos con datos válidos (${appState.g5GroupBy})`
+        : 'sin datos válidos';
+      const g5Aria = `Gráfica 5: Promedio de aumento real por ${appState.g5GroupBy} (${g5Summary})`;
+      renderChartSlot('chart-g5', 'overlay-g5', hasG5, g5Aria, (colors, reduced) =>
+        buildChartG5Config(groups, colors, reduced, appState.g5GroupBy)
+      );
+    }
+    /** Calcula conclusiones automáticas sobre el subconjunto filtrado. Puro. */
+    function computeConclusions(filteredRows, allRows, cfg = CONFIG) {
+      const ordered = (Array.isArray(filteredRows) ? filteredRows : [])
+        .slice()
+        .sort((a, b) => (a.anio || 0) - (b.anio || 0));
+      const allLen = Array.isArray(allRows) ? allRows.length : ordered.length;
+      const isFiltered = ordered.length < allLen;
+      const totalYears = ordered.length;
+      const anioMin = totalYears > 0 ? ordered[0].anio : cfg.anioInicio;
+      const anioMax = totalYears > 0 ? ordered[totalYears - 1].anio : cfg.anioFin;
+
+      const validRealRows = ordered.filter((r) => isValidNumber(r.aumentoRealPct));
+      const missingRealYears = ordered.filter((r) => !isValidNumber(r.aumentoRealPct)).map((r) => r.anio);
+
+      let hasGaps = false;
+      for (let i = 1; i < ordered.length; i += 1) {
+        if (ordered[i].anio !== ordered[i - 1].anio + 1) {
+          hasGaps = true;
+          break;
+        }
+      }
+
+      const warnings = [];
+      if (hasGaps) {
+        warnings.push('Advertencia: el subconjunto contiene años no contiguos; el acumulado real encadena únicamente los años filtrados.');
+      }
+      if (missingRealYears.length > 0) {
+        warnings.push(`Años omitidos del cálculo real por dato N/D: ${missingRealYears.join(', ')}.`);
+      }
+
+      if (validRealRows.length < 2) {
+        return {
+          insufficientData: true,
+          message: 'No hay suficientes datos',
+          isFiltered,
+          anioMin,
+          anioMax,
+          totalYears,
+          validRealYears: validRealRows.length,
+          missingRealYears,
+          hasGaps,
+          warnings
+        };
+      }
+
+      let maxRealRow = validRealRows[0];
+      let minRealRow = validRealRows[0];
+      let prod = 1;
+      for (const r of validRealRows) {
+        if (r.aumentoRealPct > maxRealRow.aumentoRealPct) maxRealRow = r;
+        if (r.aumentoRealPct < minRealRow.aumentoRealPct) minRealRow = r;
+        prod *= (1 + r.aumentoRealPct / 100);
+      }
+
+      const validBasketRows = ordered.filter((r) => isValidNumber(r.canastasCompradas));
+      let maxCanastas = null;
+      let minCanastas = null;
+      if (validBasketRows.length > 0) {
+        let maxB = validBasketRows[0];
+        let minB = validBasketRows[0];
+        for (const r of validBasketRows) {
+          if (r.canastasCompradas > maxB.canastasCompradas) maxB = r;
+          if (r.canastasCompradas < minB.canastasCompradas) minB = r;
+        }
+        maxCanastas = { anio: maxB.anio, valor: maxB.canastasCompradas };
+        minCanastas = { anio: minB.anio, valor: minB.canastasCompradas };
+      }
+
+      return {
+        insufficientData: false,
+        message: '',
+        isFiltered,
+        anioMin,
+        anioMax,
+        totalYears,
+        validRealYears: validRealRows.length,
+        missingRealYears,
+        hasGaps,
+        warnings,
+        maxReal: { anio: maxRealRow.anio, valor: maxRealRow.aumentoRealPct },
+        minReal: { anio: minRealRow.anio, valor: minRealRow.aumentoRealPct },
+        acumuladoRealPct: finiteOrNull((prod - 1) * 100),
+        maxCanastas,
+        minCanastas,
+        validBasketYears: validBasketRows.length
+      };
+    }
+
+    function makeConclusionCard(labelText, valueText, detailText) {
+      const card = document.createElement('article');
+      card.className = 'conclusion-card';
+      const label = document.createElement('p');
+      label.className = 'conclusion-label';
+      label.textContent = labelText;
+      const val = document.createElement('p');
+      val.className = 'conclusion-value';
+      val.textContent = valueText;
+      const detail = document.createElement('p');
+      detail.className = 'conclusion-detail';
+      detail.textContent = detailText;
+      card.appendChild(label);
+      card.appendChild(val);
+      card.appendChild(detail);
+      return card;
+    }
+
+    function renderConclusions(filteredRows = appState.filteredData, allRows = appState.allData) {
+      const scopeEl = document.getElementById('conclusiones-alcance');
+      const gridEl = document.getElementById('conclusiones-grid');
+      const warnEl = document.getElementById('conclusiones-avisos');
+      if (!gridEl) return;
+
+      const c = computeConclusions(filteredRows, allRows, CONFIG);
+      if (scopeEl) {
+        if (c.totalYears === 0) {
+          scopeEl.textContent = 'Serie filtrada (0 años)';
+        } else {
+          const kind = c.isFiltered ? 'Serie filtrada' : 'Serie completa';
+          scopeEl.textContent = `${kind} (${c.anioMin}–${c.anioMax}, n=${c.totalYears})`;
+        }
+      }
+
+      const cardsFrag = document.createDocumentFragment();
+      if (c.insufficientData) {
+        cardsFrag.appendChild(
+          makeConclusionCard(
+            'Resumen del periodo',
+            c.message,
+            `Se requieren al menos 2 años con variación real válida (actuales: ${c.validRealYears}).`
+          )
+        );
+      } else {
+        cardsFrag.appendChild(
+          makeConclusionCard(
+            'Mayor aumento real anual',
+            fmtPct(c.maxReal.valor, CONFIG, { signed: true }),
+            `Registrado en el año ${c.maxReal.anio}`
+          )
+        );
+        const minLabel = c.minReal.valor < 0 ? 'Mayor pérdida real anual' : 'Menor variación real anual';
+        cardsFrag.appendChild(
+          makeConclusionCard(
+            minLabel,
+            fmtPct(c.minReal.valor, CONFIG, { signed: true }),
+            `Registrado en el año ${c.minReal.anio}`
+          )
+        );
+        cardsFrag.appendChild(
+          makeConclusionCard(
+            'Aumento real acumulado',
+            fmtPct(c.acumuladoRealPct, CONFIG, { signed: true }),
+            `Producto encadenado sobre ${c.validRealYears} años válidos`
+          )
+        );
+        if (c.maxCanastas && c.minCanastas) {
+          const basketVal = c.maxCanastas.anio === c.minCanastas.anio
+            ? `${fmtNum(c.maxCanastas.valor, CONFIG, 2)} (${c.maxCanastas.anio})`
+            : `${fmtNum(c.minCanastas.valor, CONFIG, 2)} → ${fmtNum(c.maxCanastas.valor, CONFIG, 2)}`;
+          const basketDetail = c.maxCanastas.anio === c.minCanastas.anio
+            ? `Único año con dato LPEI urbano (${c.validBasketYears})`
+            : `Mín. en ${c.minCanastas.anio} / Máx. en ${c.maxCanastas.anio} (n=${c.validBasketYears})`;
+          cardsFrag.appendChild(makeConclusionCard('Canastas alimentarias urbanas', basketVal, basketDetail));
+        } else {
+          cardsFrag.appendChild(
+            makeConclusionCard(
+              'Canastas alimentarias urbanas',
+              'N/D',
+              'Sin datos homogéneos LPEI en el rango seleccionado'
+            )
+          );
+        }
+      }
+      gridEl.replaceChildren(cardsFrag);
+
+      if (warnEl) {
+        const warnFrag = document.createDocumentFragment();
+        for (const msg of c.warnings) {
+          const p = document.createElement('p');
+          p.className = 'warning-note';
+          p.textContent = msg;
+          warnFrag.appendChild(p);
+        }
+        warnEl.replaceChildren(warnFrag);
+      }
+    }
+    const CSV_INJECTION_RE = /^(?:[=+\-@\t\r\n\uFF1D\uFF0B\uFF0D\uFF20]|\s+[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/;
+
+    /** Escapa y protege celdas CSV según RFC 4180 y mitigación OWASP. Puro. */
+    function csvEscape(val, colType = 'str', decimals = 2, cfg = CONFIG) {
+      if (val === null || val === undefined) return 'N/D';
+      if (colType === 'num' || colType === 'int') {
+        if (!isValidNumber(val)) return 'N/D';
+        if (colType === 'int') return String(Math.trunc(val));
+        const formatted = fmtNum(val, cfg, decimals, false);
+        if (formatted.includes(cfg.csvSeparador) || formatted.includes('"')) {
+          return `"${formatted.replace(/"/g, '""')}"`;
+        }
+        return formatted;
+      }
+
+      let str = String(val);
+      if (str === '') return '';
+      const dangerous = CSV_INJECTION_RE.test(str);
+      if (dangerous) {
+        str = `'${str}`;
+      }
+      if (dangerous || str.includes(cfg.csvSeparador) || str.includes('"') || str.includes('\r') || str.includes('\n')) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    }
+
+    /** Construye contenido CSV RFC 4180 completo con BOM UTF-8 y CRLF. Puro. */
+    function buildCSV(rows, cfg = CONFIG) {
+      const sep = cfg.csvSeparador || ';';
+      const headerLine = COLUMNS.map((col) => csvEscape(col.label, 'str', 0, cfg)).join(sep);
+      const dataLines = (Array.isArray(rows) ? rows : []).map((row) =>
+        COLUMNS.map((col) => csvEscape(row ? row[col.key] : null, col.type, col.decimals, cfg)).join(sep)
+      );
+      return `\uFEFF${[headerLine, ...dataLines].join('\r\n')}`;
+    }
+
+    /** Genera nombre de archivo CSV dinámico según país, rango y filtro. Puro. */
+    function buildCSVFilename(rows, isFiltered, cfg = CONFIG, dateStr) {
+      const slug = normalizeText(cfg.pais).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pais';
+      const list = Array.isArray(rows) ? rows : [];
+      const years = list.map((r) => r.anio).filter((y) => isValidNumber(y));
+      const minY = years.length ? Math.min(...years) : cfg.anioInicio;
+      const maxY = years.length ? Math.max(...years) : cfg.anioFin;
+      const d = dateStr || new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const tag = isFiltered ? '-filtrado' : '';
+      return `salario-minimo-${slug}-${minY}-${maxY}${tag}-${d}.csv`;
+    }
+
+    function exportCSV(rows = appState.filteredData) {
+      const list = sortRows(rows, appState.sortKey, appState.sortDir, CONFIG.locale);
+      if (list.length === 0) return;
+      const csvContent = buildCSV(list, CONFIG);
+      const isFiltered = countActiveFilters(appState.filters, CONFIG) > 0 || list.length < appState.allData.length;
+      const filename = buildCSVFilename(list, isFiltered, CONFIG);
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function syncFilterControlsFromState() {
+      const f = appState.filters;
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = String(val);
+      };
+      setVal('filtro-anio-min', f.anioMin);
+      setVal('filtro-anio-max', f.anioMax);
+      setVal('filtro-decada', f.decada);
+      setVal('filtro-gobierno', f.gobierno);
+      setVal('filtro-real-min', f.aumentoRealMin);
+      const chk = document.getElementById('filtro-nominal-menor');
+      if (chk) chk.checked = Boolean(f.soloPerdidaNominal);
+    }
+
+    function setupFilterControls() {
+      const container = document.getElementById('filtros-controles');
+      if (!container) return;
+
+      const years = appState.allData.map((r) => r.anio);
+      const decades = [];
+      const governments = [];
+      for (const r of appState.allData) {
+        if (!decades.includes(r.decada)) decades.push(r.decada);
+        if (!governments.includes(r.gobierno)) governments.push(r.gobierno);
+      }
+
+      const makeSelectField = (id, labelText, options, selectedVal, onChange) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'filter-field';
+        const label = document.createElement('label');
+        label.setAttribute('for', id);
+        label.textContent = labelText;
+        const select = document.createElement('select');
+        select.id = id;
+        select.className = 'select-control';
+        for (const opt of options) {
+          const o = document.createElement('option');
+          o.value = String(opt.value);
+          o.textContent = opt.label;
+          if (String(opt.value) === String(selectedVal)) o.selected = true;
+          select.appendChild(o);
+        }
+        select.addEventListener('change', () => {
+          onChange(select.value);
+          appState.page = 1;
+          renderAll();
+        });
+        wrap.appendChild(label);
+        wrap.appendChild(select);
+        return wrap;
+      };
+
+      const frag = document.createDocumentFragment();
+      frag.appendChild(makeSelectField(
+        'filtro-anio-min',
+        'Año desde',
+        years.map((y) => ({ value: y, label: String(y) })),
+        appState.filters.anioMin,
+        (v) => { appState.filters.anioMin = Number(v); }
+      ));
+      frag.appendChild(makeSelectField(
+        'filtro-anio-max',
+        'Año hasta',
+        years.map((y) => ({ value: y, label: String(y) })),
+        appState.filters.anioMax,
+        (v) => { appState.filters.anioMax = Number(v); }
+      ));
+      frag.appendChild(makeSelectField(
+        'filtro-decada',
+        'Década',
+        [{ value: 'todas', label: 'Todas las décadas' }, ...decades.map((d) => ({ value: d, label: d }))],
+        appState.filters.decada,
+        (v) => { appState.filters.decada = v; }
+      ));
+      frag.appendChild(makeSelectField(
+        'filtro-gobierno',
+        'Gobierno (31-dic)',
+        [{ value: 'todos', label: 'Todos los gobiernos' }, ...governments.map((g) => ({ value: g, label: g }))],
+        appState.filters.gobierno,
+        (v) => { appState.filters.gobierno = v; }
+      ));
+
+      const realWrap = document.createElement('div');
+      realWrap.className = 'filter-field';
+      const realLabel = document.createElement('label');
+      realLabel.setAttribute('for', 'filtro-real-min');
+      realLabel.textContent = 'Aumento real > (%)';
+      const realInput = document.createElement('input');
+      realInput.id = 'filtro-real-min';
+      realInput.type = 'number';
+      realInput.step = '0.5';
+      realInput.placeholder = 'Ej. 0';
+      realInput.className = 'input-control';
+      realInput.addEventListener('input', () => {
+        appState.filters.aumentoRealMin = realInput.value.trim();
+        appState.page = 1;
+        renderAll();
+      });
+      realWrap.appendChild(realLabel);
+      realWrap.appendChild(realInput);
+      frag.appendChild(realWrap);
+
+      const chkWrap = document.createElement('div');
+      chkWrap.className = 'filter-field filter-check';
+      const chk = document.createElement('input');
+      chk.id = 'filtro-nominal-menor';
+      chk.type = 'checkbox';
+      chk.addEventListener('change', () => {
+        appState.filters.soloPerdidaNominal = chk.checked;
+        appState.page = 1;
+        renderAll();
+      });
+      const chkLabel = document.createElement('label');
+      chkLabel.setAttribute('for', 'filtro-nominal-menor');
+      chkLabel.textContent = 'Nominal < inflación';
+      chkWrap.appendChild(chk);
+      chkWrap.appendChild(chkLabel);
+      frag.appendChild(chkWrap);
+
+      container.replaceChildren(frag);
+    }
+
+    function renderAll() {
+      appState.filteredData = filterData(appState.allData, appState.filters, CONFIG);
+      const badgeEl = document.getElementById('badge-filtros');
+      if (badgeEl) {
+        const active = countActiveFilters(appState.filters, CONFIG);
+        badgeEl.textContent = active === 1 ? '1 filtro activo' : `${active} filtros activos`;
+      }
+      renderTable(appState.filteredData);
+      renderTotals(appState.filteredData);
+      renderCharts(appState.filteredData);
+      renderConclusions(appState.filteredData, appState.allData);
+    }
+
+    function setupTableInteractions() {
+      const btnCerrarPop = document.getElementById('btn-cerrar-popover');
+      if (btnCerrarPop) {
+        btnCerrarPop.addEventListener('click', () => closeSourcePopover(true));
+      }
+      document.addEventListener('click', (ev) => {
+        const pop = document.getElementById('fuente-popover');
+        if (pop && !pop.hidden && !pop.contains(ev.target)) {
+          closeSourcePopover(false);
+        }
+      });
+
+      const searchInput = document.getElementById('input-buscar');
+      if (searchInput) {
+        searchInput.addEventListener('input', () => {
+          if (appState.searchTimerId !== null) {
+            clearTimeout(appState.searchTimerId);
+          }
+          appState.searchTimerId = setTimeout(() => {
+            appState.searchTimerId = null;
+            appState.filters.searchQuery = searchInput.value;
+            appState.page = 1;
+            renderAll();
+          }, 250);
+        });
+      }
+
+      const pageSizeSelect = document.getElementById('select-page-size');
+      if (pageSizeSelect) {
+        pageSizeSelect.addEventListener('change', () => {
+          appState.pageSize = Number(pageSizeSelect.value) || 25;
+          appState.page = 1;
+          renderTable(appState.filteredData);
+        });
+      }
+
+      const goPage = (nextPage) => {
+        appState.page = nextPage;
+        renderTable(appState.filteredData);
+      };
+      const btnFirst = document.getElementById('btn-pag-primera');
+      const btnPrev = document.getElementById('btn-pag-anterior');
+      const btnNext = document.getElementById('btn-pag-siguiente');
+      const btnLast = document.getElementById('btn-pag-ultima');
+      if (btnFirst) btnFirst.addEventListener('click', () => goPage(1));
+      if (btnPrev) btnPrev.addEventListener('click', () => goPage(appState.page - 1));
+      if (btnNext) btnNext.addEventListener('click', () => goPage(appState.page + 1));
+      if (btnLast) {
+        btnLast.addEventListener('click', () => {
+          const totalPages = Math.max(1, Math.ceil(appState.filteredData.length / appState.pageSize));
+          goPage(totalPages);
+        });
+      }
+
+      const btnResetEmpty = document.getElementById('btn-limpiar-vacio');
+      if (btnResetEmpty) btnResetEmpty.addEventListener('click', resetAllFilters);
+      const btnResetTop = document.getElementById('btn-reset-filtros');
+      if (btnResetTop) btnResetTop.addEventListener('click', resetAllFilters);
+
+      const btnExport = document.getElementById('btn-export-csv');
+      if (btnExport) btnExport.addEventListener('click', () => exportCSV(appState.filteredData));
+
+      const btnSymlog = document.getElementById('btn-symlog');
+      if (btnSymlog) {
+        btnSymlog.addEventListener('click', () => {
+          appState.symlog = !appState.symlog;
+          btnSymlog.setAttribute('aria-pressed', String(appState.symlog));
+          btnSymlog.textContent = appState.symlog ? 'Escala symlog: Activada' : 'Escala symlog: Desactivada';
+          renderCharts(appState.filteredData);
+        });
+      }
+
+      const g5Select = document.getElementById('g5-agrupacion');
+      if (g5Select) {
+        g5Select.addEventListener('change', () => {
+          appState.g5GroupBy = g5Select.value === 'decada' ? 'decada' : 'gobierno';
+          renderCharts(appState.filteredData);
+        });
+      }
+    }
+
+    function initApp() {
+      appState.allData = enrichData(RAW_DATA, CONFIG, RECONVERSIONES);
+      setupTheme();
+      setupHeaderAndMethodology();
+      setupFilterControls();
+      setupTableInteractions();
+      renderAll();
+    }
+
+    if (typeof document !== 'undefined') {
+      initApp();
+    }
+  </script>
+</body>
+</html>

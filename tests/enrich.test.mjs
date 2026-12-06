@@ -36,12 +36,15 @@ test('getReconversionFactor y reconversión encadenada preservan escalas y varia
   assert.ok(Math.abs(r1992.aumentoNomPct - 20) < 1e-9);
   assert.equal(r1992.reconvertido, false);
 
-  // México 1988 y continuidad 1992->1993
+  // México 1988, 1992 (canasta ya en MXN sin reconversión) y continuidad 1992->1993
   const mx = enrichData(RAW_DATA, CONFIG, RECONVERSIONES);
   const mx1988 = mx.find((r) => r.anio === 1988);
+  const mx1992 = mx.find((r) => r.anio === 1992);
   const mx1993 = mx.find((r) => r.anio === 1993);
   assert.ok(Math.abs(mx1988.salarioUSD - (8 * 30.4 / 2.2871)) < 1e-9);
   assert.ok(Math.abs(mx1988.aumentoNomPct - ((8000 / 6470 - 1) * 100)) < 1e-9);
+  assert.equal(mx1992.canasta, 182.80);
+  assert.ok(Math.abs(mx1992.canastasCompradas - (13.33 * 30.4 / 182.80)) < 1e-9);
   assert.ok(Math.abs(mx1993.aumentoNomPct - ((14.27 / 13.33 - 1) * 100)) < 1e-9);
 });
 

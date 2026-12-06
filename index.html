@@ -828,7 +828,7 @@
             <li><strong>Salario mínimo diario (CONASAMI / DOF):</strong> Tabla de Salarios Mínimos Generales por Áreas Geográficas (<code>https://www.gob.mx/conasami/documentos/tabla-de-salarios-minimos-generales-y-profesionales-por-areas-geograficas</code>). Serie continua: Área Geográfica A (1987–sep 2015), Salario Único Nacional (oct 2015–2018) y Zona del Salario Mínimo General (2019–2026).</li>
             <li><strong>Inflación anual diciembre-diciembre (Banxico / INEGI):</strong> Índice Nacional de Precios al Consumidor (INPC), variación porcentual dic-dic (<code>https://www.inegi.org.mx/temas/inpc/</code>). Publicado por Banxico hasta junio de 2011 y por INEGI desde julio de 2011.</li>
             <li><strong>Tipo de cambio promedio anual (Banxico SIE):</strong> Serie histórica interbancaria y FIX para solventar obligaciones (<code>SF43718</code>, <code>https://www.banxico.org.mx/SieInternet/</code>).</li>
-            <li><strong>Canasta alimentaria urbana (CONEVAL / INEGI):</strong> Línea de Pobreza Extrema por Ingresos (LPEI) urbana mensual por persona, corte diciembre, metodología ENIGH 2016 / INPC base julio 2018 (<code>https://www.inegi.org.mx/desarrollosocial/lp/</code> y <code>https://www.coneval.org.mx/Medicion/MP/Paginas/Lineas-de-pobreza-por-ingresos.aspx</code>).</li>
+            <li><strong>Canasta alimentaria urbana (CONEVAL / INEGI):</strong> CONEVAL, «Líneas de Pobreza por Ingresos Serie 1992-2024» homologada (ENIGH 2016, INPC base julio 2018), corte diciembre, ámbito urbano (<code>https://www.coneval.org.mx/Medicion/MP/Paginas/Lineas_Pobreza_Ingresos_Serie_1992-2024.aspx</code>); INEGI a partir de julio de 2025 con la misma metodología (<code>https://www.inegi.org.mx/desarrollosocial/lp/</code>).</li>
             <li><strong>Gobierno (31-dic):</strong> Titular del Poder Ejecutivo Federal en funciones el 31 de diciembre de cada año (<code>https://www.gob.mx/presidencia</code>).</li>
           </ul>
         </div>
@@ -848,7 +848,7 @@
         <div>
           <h3>3. Reconversión monetaria, zonas y contexto histórico</h3>
           <ul>
-            <li><strong>Reconversión de 1993:</strong> Por decreto publicado en el DOF el 22 de junio de 1992 y vigente desde el 1 de enero de 1993, <code>1 Nuevo Peso (N$ / MXN) = 1,000 pesos anteriores (MXP)</code>. Los montos de 1988–1992 (salario y tipo de cambio) se dividen entre <code>1,000</code> en <code>enrichData()</code>.</li>
+            <li><strong>Reconversión de 1993:</strong> Por decreto publicado en el DOF el 22 de junio de 1992 y vigente desde el 1 de enero de 1993, <code>1 Nuevo Peso (N$ / MXN) = 1,000 pesos anteriores (MXP)</code>. Los montos de salario y tipo de cambio de 1988–1992 se dividen entre <code>1,000</code> en <code>enrichData()</code>; la serie homologada de canasta alimentaria de CONEVAL ya viene expresada en <code>MXN</code> actuales incluso en 1992, por lo que no se le aplica factor de reconversión.</li>
             <li><strong>Zonas salariales y ZLFN:</strong> En nov-2012 se fusionaron las áreas A y B; en oct-2015 se unificó el país; en 2019 se creó la Zona Libre de la Frontera Norte (ZLFN, p. ej. <code>$440.87</code> en 2026 frente a <code>$315.04</code> en la Zona General), documentada en las notas anuales sin mezclarla en la serie principal.</li>
             <li><strong>Pactos, choques y recuperación:</strong> Pacto de Solidaridad Económica (PSE, dic-1987) y PECE (1988–1994) de contención inflacionaria/salarial; devaluación de dic-1994 y crisis de 1995 ("Efecto Tequila", inflación <code>51.97%</code>); aumentos anticipados en diciembre (1991, 1996, 1998 y primer Monto Independiente de Recuperación en dic-2017); y recuperación real sostenida de 2019–2026.</li>
           </ul>
@@ -858,7 +858,7 @@
           <h3>4. Limitaciones y valores N/D</h3>
           <ul>
             <li><strong>Desfase cambiario:</strong> El salario al 31-dic se divide entre el tipo de cambio promedio anual; en años de devaluación abrupta (1994–1995, 2009, 2020) el poder adquisitivo en USD al cierre de diciembre difiere del promedio anual.</li>
-            <li><strong>Cobertura de canasta alimentaria:</strong> La serie oficial CONEVAL arranca en 1992 (<code>1988–1991</code> son <code>N/D</code>). Para preservar homogeneidad metodológica (ENIGH 2016 / INPC base jul-2018) sin mezclar series previas incompatibles, se incluyen los cierres verificados <code>2018–2025</code> y quedan como <code>N/D</code> los años <code>1992–2017</code>.</li>
+            <li><strong>Cobertura de canasta alimentaria (1992–2025):</strong> (a) La serie homologada de CONEVAL ya viene expresada en <code>MXN</code> actuales incluso antes de 1993 (1992), por lo que <strong>no</strong> se le aplica el factor de reconversión de 1993; (b) <code>1988–1991</code> permanece en <code>N/D</code> porque la serie oficial inicia en enero de 1992 y las líneas previas del Comité Técnico no son comparables; (c) <code>2026</code> permanece en <code>N/D</code> por estar el año en curso.</li>
             <li><strong>Año en curso (2026):</strong> Al corte del proyecto (<code>2026-12-05</code>), la inflación dic-dic, el tipo de cambio promedio anual y la canasta de diciembre de 2026 permanecen en <code>N/D</code>.</li>
           </ul>
         </div>
@@ -1055,6 +1055,7 @@
       factorDiasMes: 30.4,
       csvSeparador: ';',
       umbralHiperinflacion: 100,
+      canastaSinReconversion: true,
       storageKeyTema: 'smd-tema'
     });
 
@@ -1132,17 +1133,17 @@
       },
       canasta: {
         titulo: 'Canasta alimentaria urbana mensual (MXN)',
-        institucion: 'CONEVAL (2018–2024) / INEGI (2025 en adelante)',
-        serie: 'Línea de Pobreza Extrema por Ingresos (LPEI) urbana por persona al mes, corte diciembre (metodología ENIGH 2016 / INPC base jul-2018)',
-        formula: '1988–1991: serie no existente (N/D); 1992–2017: N/D por no disponer tabulado homologado comparable sin mezclar metodologías; 2026: en curso (N/D)',
-        url: 'https://www.inegi.org.mx/desarrollosocial/lp/'
+        institucion: 'CONEVAL (Serie 1992–2024 homologada) / INEGI (desde jul-2025)',
+        serie: 'CONEVAL, Serie 1992-2024 homologada (ENIGH 2016, INPC base jul-2018), corte diciembre, ámbito urbano; INEGI a partir de julio de 2025 con misma metodología',
+        formula: 'Pesos corrientes ya expresados en MXN actuales incluso en 1992 (sin factor de reconversión); 1988–1991: N/D (serie inicia ene-1992, líneas previas del Comité Técnico no comparables); 2026: N/D (en curso)',
+        url: 'https://www.coneval.org.mx/Medicion/MP/Paginas/Lineas_Pobreza_Ingresos_Serie_1992-2024.aspx | https://www.inegi.org.mx/desarrollosocial/lp/'
       },
       canastasCompradas: {
         titulo: 'Canastas alimentarias urbanas que cubre',
-        institucion: 'Cálculo propio sobre CONASAMI y CONEVAL/INEGI',
-        serie: 'Razón salario mínimo mensual / LPEI alimentaria urbana de diciembre',
+        institucion: 'Cálculo propio sobre CONASAMI y CONEVAL / INEGI',
+        serie: 'Razón salario mínimo mensual / LPEI urbana corte diciembre (Serie 1992–2024 homologada CONEVAL e INEGI desde jul-2025)',
         formula: 'salarioMensual / canasta',
-        url: 'https://www.coneval.org.mx/Medicion/MP/Paginas/Lineas-de-pobreza-por-ingresos.aspx'
+        url: 'https://www.coneval.org.mx/Medicion/MP/Paginas/Lineas_Pobreza_Ingresos_Serie_1992-2024.aspx'
       },
       gobierno: {
         titulo: 'Gobierno / Presidente al 31 de diciembre',
@@ -1178,33 +1179,33 @@
       { anio: 1989, salario: 10080, moneda: 'MXP', inflacionDic: 19.70, tipoCambio: 2481.6, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene: $8,640; 1-jul: $9,160; 4-dic: $10,080 MXP.' },
       { anio: 1990, salario: 11900, moneda: 'MXP', inflacionDic: 29.93, tipoCambio: 2838.5, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene: $10,080; 16-nov: $11,900 MXP.' },
       { anio: 1991, salario: 13330, moneda: 'MXP', inflacionDic: 18.79, tipoCambio: 3018.5, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene: $11,900; 11-nov: $13,330 MXP.' },
-      { anio: 1992, salario: 13330, moneda: 'MXP', inflacionDic: 11.94, tipoCambio: 3094.5, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: 'Vigente todo 1992 desde 11-nov-1991 ($13,330 MXP; 0% dic-dic). Serie CONEVAL inicia ene-1992 (sin tabulado homologado LPEI aquí).' },
-      { anio: 1993, salario: 14.27, moneda: 'MXN', inflacionDic: 8.01, tipoCambio: 3.1152, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene-1993 entra en vigor Nuevo Peso (1 N$/MXN = 1,000 MXP).' },
-      { anio: 1994, salario: 15.27, moneda: 'MXN', inflacionDic: 7.05, tipoCambio: 3.3890, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: 'Crisis cambiaria dic-1994 ("Error de diciembre"). Transición presidencial 1-dic-1994.' },
-      { anio: 1995, salario: 20.15, moneda: 'MXN', inflacionDic: 51.97, tipoCambio: 6.4268, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: '1-ene: $16.34; 1-abr: $18.30; 4-dic: $20.15 MXN. Libre flotación cambiaria.' },
-      { anio: 1996, salario: 26.45, moneda: 'MXN', inflacionDic: 27.70, tipoCambio: 7.5992, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: '1-ene: $20.15; 1-abr: $22.60; 3-dic: $26.45 MXN.' },
-      { anio: 1997, salario: 26.45, moneda: 'MXN', inflacionDic: 15.72, tipoCambio: 7.9167, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: 'Ajuste anticipado el 3-dic-1996; sin ajuste en dic-1997.' },
-      { anio: 1998, salario: 34.45, moneda: 'MXN', inflacionDic: 18.61, tipoCambio: 9.1537, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: '1-ene: $30.20; 3-dic: $34.45 MXN.' },
-      { anio: 1999, salario: 34.45, moneda: 'MXN', inflacionDic: 12.32, tipoCambio: 9.5532, canasta: null, gobierno: 'Ernesto Zedillo Ponce de León', nota: 'Ajuste anticipado el 3-dic-1998; sin ajuste en dic-1999.' },
-      { anio: 2000, salario: 37.90, moneda: 'MXN', inflacionDic: 8.96, tipoCambio: 9.4568, canasta: null, gobierno: 'Vicente Fox Quesada', nota: 'Transición presidencial 1-dic-2000.' },
-      { anio: 2001, salario: 40.35, moneda: 'MXN', inflacionDic: 4.40, tipoCambio: 9.3360, canasta: null, gobierno: 'Vicente Fox Quesada', nota: 'Adopción de esquema de objetivos de inflación por Banxico.' },
-      { anio: 2002, salario: 42.15, moneda: 'MXN', inflacionDic: 5.70, tipoCambio: 9.6714, canasta: null, gobierno: 'Vicente Fox Quesada', nota: '' },
-      { anio: 2003, salario: 43.65, moneda: 'MXN', inflacionDic: 3.98, tipoCambio: 10.7913, canasta: null, gobierno: 'Vicente Fox Quesada', nota: '' },
-      { anio: 2004, salario: 45.24, moneda: 'MXN', inflacionDic: 5.19, tipoCambio: 11.2871, canasta: null, gobierno: 'Vicente Fox Quesada', nota: '' },
-      { anio: 2005, salario: 46.80, moneda: 'MXN', inflacionDic: 3.33, tipoCambio: 10.8895, canasta: null, gobierno: 'Vicente Fox Quesada', nota: '' },
-      { anio: 2006, salario: 48.67, moneda: 'MXN', inflacionDic: 4.05, tipoCambio: 10.9034, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: 'Transición presidencial 1-dic-2006.' },
-      { anio: 2007, salario: 50.57, moneda: 'MXN', inflacionDic: 3.76, tipoCambio: 10.9274, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: '' },
-      { anio: 2008, salario: 52.59, moneda: 'MXN', inflacionDic: 6.53, tipoCambio: 11.1438, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: 'Inicio de crisis financiera global.' },
-      { anio: 2009, salario: 54.80, moneda: 'MXN', inflacionDic: 3.57, tipoCambio: 13.4983, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: 'Depreciación cambiaria por recesión global.' },
-      { anio: 2010, salario: 57.46, moneda: 'MXN', inflacionDic: 4.40, tipoCambio: 12.6287, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: '' },
-      { anio: 2011, salario: 59.82, moneda: 'MXN', inflacionDic: 3.82, tipoCambio: 12.4301, canasta: null, gobierno: 'Felipe Calderón Hinojosa', nota: 'Desde jul-2011 INEGI asume el cálculo oficial del INPC.' },
-      { anio: 2012, salario: 62.33, moneda: 'MXN', inflacionDic: 3.57, tipoCambio: 13.1689, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '27-nov-2012 se fusionan Áreas A y B. Transición presidencial 1-dic-2012.' },
-      { anio: 2013, salario: 64.76, moneda: 'MXN', inflacionDic: 3.97, tipoCambio: 12.7696, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '' },
-      { anio: 2014, salario: 67.29, moneda: 'MXN', inflacionDic: 4.08, tipoCambio: 13.3032, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '' },
-      { anio: 2015, salario: 70.10, moneda: 'MXN', inflacionDic: 2.13, tipoCambio: 15.8810, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '1-oct-2015 se unifica el país en un solo Salario Mínimo Único Nacional.' },
-      { anio: 2016, salario: 73.04, moneda: 'MXN', inflacionDic: 3.36, tipoCambio: 18.6886, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '' },
-      { anio: 2017, salario: 88.36, moneda: 'MXN', inflacionDic: 6.77, tipoCambio: 18.9066, canasta: null, gobierno: 'Enrique Peña Nieto', nota: '1-ene: $80.04; 1-dic: $88.36 MXN (aplicación de Monto Independiente de Recuperación, MIR).' },
-      { anio: 2018, salario: 88.36, moneda: 'MXN', inflacionDic: 4.83, tipoCambio: 19.2373, canasta: 1586.96, gobierno: 'Andrés Manuel López Obrador', nota: 'Ajuste anticipado el 1-dic-2017. Inicio de serie homologada LPEI ENIGH 2016. Transición 1-dic-2018.' },
+      { anio: 1992, salario: 13330, moneda: 'MXP', inflacionDic: 11.94, tipoCambio: 3094.5, canasta: 182.80, gobierno: 'Carlos Salinas de Gortari', nota: 'Vigente todo 1992 desde 11-nov-1991 ($13,330 MXP; 0% dic-dic). Inicio de serie homologada CONEVAL LPEI (ene-1992, ya en MXN actuales).' },
+      { anio: 1993, salario: 14.27, moneda: 'MXN', inflacionDic: 8.01, tipoCambio: 3.1152, canasta: 191.48, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene-1993 entra en vigor Nuevo Peso (1 N$/MXN = 1,000 MXP).' },
+      { anio: 1994, salario: 15.27, moneda: 'MXN', inflacionDic: 7.05, tipoCambio: 3.3890, canasta: 199.32, gobierno: 'Ernesto Zedillo Ponce de León', nota: 'Crisis cambiaria dic-1994 ("Error de diciembre"). Transición presidencial 1-dic-1994.' },
+      { anio: 1995, salario: 20.15, moneda: 'MXN', inflacionDic: 51.97, tipoCambio: 6.4268, canasta: 299.21, gobierno: 'Ernesto Zedillo Ponce de León', nota: '1-ene: $16.34; 1-abr: $18.30; 4-dic: $20.15 MXN. Libre flotación cambiaria.' },
+      { anio: 1996, salario: 26.45, moneda: 'MXN', inflacionDic: 27.70, tipoCambio: 7.5992, canasta: 390.66, gobierno: 'Ernesto Zedillo Ponce de León', nota: '1-ene: $20.15; 1-abr: $22.60; 3-dic: $26.45 MXN.' },
+      { anio: 1997, salario: 26.45, moneda: 'MXN', inflacionDic: 15.72, tipoCambio: 7.9167, canasta: 441.22, gobierno: 'Ernesto Zedillo Ponce de León', nota: 'Ajuste anticipado el 3-dic-1996; sin ajuste en dic-1997.' },
+      { anio: 1998, salario: 34.45, moneda: 'MXN', inflacionDic: 18.61, tipoCambio: 9.1537, canasta: 527.32, gobierno: 'Ernesto Zedillo Ponce de León', nota: '1-ene: $30.20; 3-dic: $34.45 MXN.' },
+      { anio: 1999, salario: 34.45, moneda: 'MXN', inflacionDic: 12.32, tipoCambio: 9.5532, canasta: 573.11, gobierno: 'Ernesto Zedillo Ponce de León', nota: 'Ajuste anticipado el 3-dic-1998; sin ajuste en dic-1999.' },
+      { anio: 2000, salario: 37.90, moneda: 'MXN', inflacionDic: 8.96, tipoCambio: 9.4568, canasta: 624.65, gobierno: 'Vicente Fox Quesada', nota: 'Transición presidencial 1-dic-2000.' },
+      { anio: 2001, salario: 40.35, moneda: 'MXN', inflacionDic: 4.40, tipoCambio: 9.3360, canasta: 646.93, gobierno: 'Vicente Fox Quesada', nota: 'Adopción de esquema de objetivos de inflación por Banxico.' },
+      { anio: 2002, salario: 42.15, moneda: 'MXN', inflacionDic: 5.70, tipoCambio: 9.6714, canasta: 679.71, gobierno: 'Vicente Fox Quesada', nota: '' },
+      { anio: 2003, salario: 43.65, moneda: 'MXN', inflacionDic: 3.98, tipoCambio: 10.7913, canasta: 716.69, gobierno: 'Vicente Fox Quesada', nota: '' },
+      { anio: 2004, salario: 45.24, moneda: 'MXN', inflacionDic: 5.19, tipoCambio: 11.2871, canasta: 771.25, gobierno: 'Vicente Fox Quesada', nota: '' },
+      { anio: 2005, salario: 46.80, moneda: 'MXN', inflacionDic: 3.33, tipoCambio: 10.8895, canasta: 785.46, gobierno: 'Vicente Fox Quesada', nota: '' },
+      { anio: 2006, salario: 48.67, moneda: 'MXN', inflacionDic: 4.05, tipoCambio: 10.9034, canasta: 841.96, gobierno: 'Felipe Calderón Hinojosa', nota: 'Transición presidencial 1-dic-2006.' },
+      { anio: 2007, salario: 50.57, moneda: 'MXN', inflacionDic: 3.76, tipoCambio: 10.9274, canasta: 876.96, gobierno: 'Felipe Calderón Hinojosa', nota: '' },
+      { anio: 2008, salario: 52.59, moneda: 'MXN', inflacionDic: 6.53, tipoCambio: 11.1438, canasta: 960.48, gobierno: 'Felipe Calderón Hinojosa', nota: 'Inicio de crisis financiera global.' },
+      { anio: 2009, salario: 54.80, moneda: 'MXN', inflacionDic: 3.57, tipoCambio: 13.4983, canasta: 998.64, gobierno: 'Felipe Calderón Hinojosa', nota: 'Depreciación cambiaria por recesión global.' },
+      { anio: 2010, salario: 57.46, moneda: 'MXN', inflacionDic: 4.40, tipoCambio: 12.6287, canasta: 1041.93, gobierno: 'Felipe Calderón Hinojosa', nota: '' },
+      { anio: 2011, salario: 59.82, moneda: 'MXN', inflacionDic: 3.82, tipoCambio: 12.4301, canasta: 1092.94, gobierno: 'Felipe Calderón Hinojosa', nota: 'Desde jul-2011 INEGI asume el cálculo oficial del INPC.' },
+      { anio: 2012, salario: 62.33, moneda: 'MXN', inflacionDic: 3.57, tipoCambio: 13.1689, canasta: 1178.00, gobierno: 'Enrique Peña Nieto', nota: '27-nov-2012 se fusionan Áreas A y B. Transición presidencial 1-dic-2012.' },
+      { anio: 2013, salario: 64.76, moneda: 'MXN', inflacionDic: 3.97, tipoCambio: 12.7696, canasta: 1235.26, gobierno: 'Enrique Peña Nieto', nota: '' },
+      { anio: 2014, salario: 67.29, moneda: 'MXN', inflacionDic: 4.08, tipoCambio: 13.3032, canasta: 1309.36, gobierno: 'Enrique Peña Nieto', nota: '' },
+      { anio: 2015, salario: 70.10, moneda: 'MXN', inflacionDic: 2.13, tipoCambio: 15.8810, canasta: 1341.26, gobierno: 'Enrique Peña Nieto', nota: '1-oct-2015 se unifica el país en un solo Salario Mínimo Único Nacional.' },
+      { anio: 2016, salario: 73.04, moneda: 'MXN', inflacionDic: 3.36, tipoCambio: 18.6886, canasta: 1400.83, gobierno: 'Enrique Peña Nieto', nota: '' },
+      { anio: 2017, salario: 88.36, moneda: 'MXN', inflacionDic: 6.77, tipoCambio: 18.9066, canasta: 1513.63, gobierno: 'Enrique Peña Nieto', nota: '1-ene: $80.04; 1-dic: $88.36 MXN (aplicación de Monto Independiente de Recuperación, MIR).' },
+      { anio: 2018, salario: 88.36, moneda: 'MXN', inflacionDic: 4.83, tipoCambio: 19.2373, canasta: 1586.96, gobierno: 'Andrés Manuel López Obrador', nota: 'Ajuste anticipado el 1-dic-2017. Transición presidencial 1-dic-2018.' },
       { anio: 2019, salario: 102.68, moneda: 'MXN', inflacionDic: 2.83, tipoCambio: 19.2574, canasta: 1637.36, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (se crea Zona Libre de la Frontera Norte ZLFN en $176.72).' },
       { anio: 2020, salario: 123.22, moneda: 'MXN', inflacionDic: 3.15, tipoCambio: 21.4976, canasta: 1713.89, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (ZLFN $185.56). Pandemia COVID-19.' },
       { anio: 2021, salario: 141.70, moneda: 'MXN', inflacionDic: 7.36, tipoCambio: 20.2822, canasta: 1901.66, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (ZLFN $213.39).' },
@@ -1467,8 +1468,9 @@
 
         const rawTc = finiteOrNull(row.tipoCambio);
         const tipoCambio = rawTc !== null && rawTc > 0 ? finiteOrNull(rawTc / factor) : null;
+        const canastaFactor = cfg.canastaSinReconversion ? 1 : factor;
         const rawCanasta = finiteOrNull(row.canasta);
-        const canasta = rawCanasta !== null && rawCanasta > 0 ? finiteOrNull(rawCanasta / factor) : null;
+        const canasta = rawCanasta !== null && rawCanasta > 0 ? finiteOrNull(rawCanasta / canastaFactor) : null;
         const inflacionDic = finiteOrNull(row.inflacionDic);
 
         return {
@@ -1789,6 +1791,10 @@
         infoBtn.className = 'info-btn';
         infoBtn.textContent = 'i';
         infoBtn.setAttribute('aria-label', `Fuente y fórmula de ${col.label}`);
+        const srcMeta = FUENTES[col.key];
+        if (srcMeta) {
+          infoBtn.title = `${srcMeta.institucion} — ${srcMeta.serie}`;
+        }
         infoBtn.setAttribute('aria-controls', 'fuente-popover');
         infoBtn.setAttribute('aria-expanded', 'false');
         infoBtn.addEventListener('click', (ev) => {

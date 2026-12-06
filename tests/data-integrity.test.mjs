@@ -43,6 +43,19 @@ test('RAW_DATA cubre ancla 1987 y años contiguos 1988..2026 con tipos válidos'
   assert.equal(row2026.inflacionDic, null);
   assert.equal(row2026.tipoCambio, null);
   assert.equal(row2026.canasta, null);
+
+  // Cobertura de canasta: null en 1987..1991 y 2026; numérico > 0 en 1992..2025 (34 años)
+  for (const row of RAW_DATA) {
+    if (row.anio <= 1991 || row.anio === 2026) {
+      assert.equal(row.canasta, null, `se esperaba canasta null en ${row.anio}`);
+    } else {
+      assert.ok(typeof row.canasta === 'number' && row.canasta > 0, `falta canasta en ${row.anio}`);
+    }
+  }
+  assert.equal(RAW_DATA.find((r) => r.anio === 1992).canasta, 182.80);
+  assert.equal(RAW_DATA.find((r) => r.anio === 2017).canasta, 1513.63);
+  assert.equal(RAW_DATA.find((r) => r.anio === 2018).canasta, 1586.96);
+  assert.equal(RAW_DATA.find((r) => r.anio === 2025).canasta, 2467.15);
 });
 
 test('RECONVERSIONES documenta la reforma monetaria de 1993 (1 MXN = 1,000 MXP)', () => {

@@ -40,10 +40,17 @@ test('computeConclusions calcula extremos, acumulado encadenado y canastas en se
   const expectedCum = (r2025.salarioReal / r1988.salarioReal - 1) * 100;
   assert.ok(Math.abs(cSub.acumuladoRealPct - expectedCum) < 1e-9);
 
-  // Canastas 2018..2025
-  assert.equal(c.minCanastas.anio, 2018);
+  // Canastas 1992..2025 (34 años) recalculadas desde los datos
+  const validBaskets = mx.filter((r) => r.canastasCompradas !== null);
+  const minBasketRow = validBaskets.reduce((a, b) => (b.canastasCompradas < a.canastasCompradas ? b : a));
+  const maxBasketRow = validBaskets.reduce((a, b) => (b.canastasCompradas > a.canastasCompradas ? b : a));
+  assert.equal(c.validBasketYears, 34);
+  assert.equal(c.minCanastas.anio, minBasketRow.anio);
+  assert.equal(c.minCanastas.anio, 2014);
+  assert.equal(c.maxCanastas.anio, maxBasketRow.anio);
   assert.equal(c.maxCanastas.anio, 2025);
-  assert.ok(c.maxCanastas.valor > c.minCanastas.valor);
+  assert.ok(Math.abs(c.minCanastas.valor - minBasketRow.canastasCompradas) < 1e-9);
+  assert.ok(Math.abs(c.maxCanastas.valor - maxBasketRow.canastasCompradas) < 1e-9);
 });
 
 test('computeConclusions advierte años no contiguos tras filtrar', () => {

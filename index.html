@@ -33,6 +33,9 @@
       --radius-sm: 4px;
       --radius-md: 6px;
       --shadow-sm: 0 1px 2px rgba(22, 24, 29, 0.06);
+      --shadow-md: 0 8px 24px rgba(22, 24, 29, 0.14);
+      --pop-x: 8px;
+      --pop-y: 8px;
       --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
@@ -56,6 +59,7 @@
       --series-neutral: #9aa3b2;
       --series-grid: #2b313e;
       --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.55);
     }
 
     *, *::before, *::after {
@@ -705,11 +709,24 @@
     }
 
     .source-popover {
-      margin-bottom: 0.75rem;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 60;
+      margin: 0;
+      width: min(26rem, calc(100vw - 16px));
+      max-height: var(--pop-max-h, calc(100vh - 16px));
+      overflow-y: auto;
       padding: 0.75rem 1rem;
       border: 1px solid var(--accent);
-      border-radius: var(--radius-sm);
-      background-color: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-surface);
+      box-shadow: var(--shadow-md);
+      transform: translate3d(var(--pop-x, 8px), var(--pop-y, 8px), 0);
+    }
+
+    .source-popover[hidden] {
+      display: none;
     }
 
     .source-popover--nd {
@@ -717,9 +734,13 @@
       background-color: var(--bg-warn);
     }
 
-    .source-popover--end {
-      margin-left: auto;
-      max-width: 40rem;
+    .source-popover--fallback {
+      top: auto;
+      bottom: 1rem;
+      left: 0.5rem;
+      right: 0.5rem;
+      margin-inline: auto;
+      transform: none;
     }
 
     .popover-header {
@@ -918,6 +939,7 @@
             <li><strong>Cobertura de canasta alimentaria (1992–2025):</strong> (a) La serie homologada de CONEVAL ya viene expresada en <code>MXN</code> actuales incluso antes de 1993 (1992), por lo que <strong>no</strong> se le aplica el factor de reconversión de 1993; (b) <code>1988–1991</code> permanece en <code>N/D</code> porque la serie oficial inicia en enero de 1992 y las líneas previas del Comité Técnico no son comparables; (c) <code>2026</code> permanece en <code>N/D</code> por estar el año en curso.</li>
             <li><strong>Año en curso (2026):</strong> Al corte del proyecto (<code>2026-12-05</code>), la inflación dic-dic, el tipo de cambio promedio anual y la canasta de diciembre de 2026 permanecen en <code>N/D</code>.</li>
             <li><strong>Salario mínimo 2027 (pendiente de DOF):</strong> El salario mínimo 2027 fue acordado por CONASAMI el 7 de diciembre de 2026 por $348.12 MXN diarios en la Zona del Salario Mínimo General (+10.5% nominal; MIR de $11.83 + 6.5% por fijación; ZLFN $462.91 MXN, +5.0%); pendiente de publicación en DOF; se incorporará al publicarse la resolución. Fuente oficial: <code>https://www.gob.mx/conasami/articulos/incremento-a-los-salarios-minimos-para-2027?idiom=es</code> (fecha de consulta: <code>2026-12-12</code>).</li>
+            <li><strong>Capas de globos y compatibilidad CSP:</strong> El gestor único de popovers (fuentes <code>i</code>, celdas <code>N/D</code> y sellos <code>100% N/D</code>) se monta en una capa fija fuera de contenedores con <code>overflow</code> y actualiza sus coordenadas de viewport (<code>--pop-x</code>, <code>--pop-y</code>) mediante una hoja construida en <code>document.adoptedStyleSheets</code> sin atributos inline; en navegadores antiguos sin soporte para <code>adoptedStyleSheets</code> degrada automáticamente a colocación estática acotada al viewport con cierre automático al hacer scroll.</li>
           </ul>
         </div>
       </div>
@@ -1053,14 +1075,6 @@
 
       <p id="tabla-nd-leyenda" class="nd-legend">Los N/D tienen globo: cursor, tap o Tab+flechas+Enter para ver por qué falta el dato y cuándo se publicará.</p>
 
-      <div id="fuente-popover" class="source-popover" role="region" aria-labelledby="fuente-popover-titulo" hidden>
-        <div class="popover-header">
-          <strong id="fuente-popover-titulo">Fuente de columna</strong>
-          <button type="button" id="btn-cerrar-popover" class="btn btn-ghost btn-sm" aria-label="Cerrar detalle de fuente">✕</button>
-        </div>
-        <dl id="fuente-popover-body" class="popover-dl"></dl>
-      </div>
-
       <div id="tabla-vacia" class="empty-state" role="status" hidden>
         <p>No se encontraron años que coincidan con los filtros o la búsqueda actual.</p>
         <button type="button" id="btn-limpiar-vacio" class="btn btn-primary">Limpiar filtros</button>
@@ -1090,6 +1104,14 @@
   <footer class="site-footer container">
     <p id="footer-texto">Dashboard autónomo sin servidor · Fuentes oficiales mexicanas (CONASAMI, INEGI, Banxico, CONEVAL) · Valores faltantes marcados como N/D.</p>
   </footer>
+
+  <div id="fuente-popover" class="source-popover" role="region" aria-labelledby="fuente-popover-titulo" hidden>
+    <div class="popover-header">
+      <strong id="fuente-popover-titulo">Fuente de columna</strong>
+      <button type="button" id="btn-cerrar-popover" class="btn btn-ghost btn-sm" aria-label="Cerrar detalle de fuente">✕</button>
+    </div>
+    <dl id="fuente-popover-body" class="popover-dl"></dl>
+  </div>
 
   <script
     src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"
@@ -1527,9 +1549,9 @@
         btnNota.setAttribute('aria-expanded', String(open));
         if (open) {
           panelNota.setAttribute('tabindex', '-1');
-          panelNota.focus();
+          focusNoScroll(panelNota);
         } else if (restoreFocus) {
-          btnNota.focus();
+          focusNoScroll(btnNota);
         }
       }
 
@@ -1745,6 +1767,10 @@
       activeSourceBtn: null,
       activePopover: null,
       popoverPinned: false,
+      popoverSheet: null,
+      popoverSheetInitialized: false,
+      popoverFallbackMode: false,
+      popoverRafId: null,
       rovingNdKey: '',
       currentNdCells: [],
       renderedTableRows: [],
@@ -2031,6 +2057,222 @@
       };
     }
 
+    const POPOVER_GAP = 8;
+    const POPOVER_MARGIN = 8;
+
+    function focusNoScroll(el) {
+      if (!el || typeof el.focus !== 'function') return;
+      try {
+        el.focus({ preventScroll: true });
+      } catch (_err) {
+        el.focus();
+      }
+    }
+
+    function readLiveRect(el) {
+      if (!el || typeof el.getBoundingClientRect !== 'function') return null;
+      const r = el.getBoundingClientRect();
+      if (!r || !isValidNumber(r.width) || !isValidNumber(r.height)) return null;
+      return r;
+    }
+
+    function getViewportDimensions() {
+      const w = (typeof window !== 'undefined' && isValidNumber(window.innerWidth) && window.innerWidth > 0)
+        ? window.innerWidth
+        : (typeof document !== 'undefined' && document.documentElement && isValidNumber(document.documentElement.clientWidth) && document.documentElement.clientWidth > 0
+          ? document.documentElement.clientWidth
+          : 1280);
+      const h = (typeof window !== 'undefined' && isValidNumber(window.innerHeight) && window.innerHeight > 0)
+        ? window.innerHeight
+        : (typeof document !== 'undefined' && document.documentElement && isValidNumber(document.documentElement.clientHeight) && document.documentElement.clientHeight > 0
+          ? document.documentElement.clientHeight
+          : 800);
+      return { width: w, height: h };
+    }
+
+    /** Calcula coordenadas fixed de viewport con preferencia abajo (+8px), flip arriba y clamp 8px sin cubrir al disparador. Puro. */
+    function computePopoverPlacement(triggerRect, popRect, viewport, clipBounds = null) {
+      const vw = Math.max(160, Number(viewport && viewport.width) || 1280);
+      const vh = Math.max(120, Number(viewport && viewport.height) || 800);
+
+      let visLeft = 0;
+      let visTop = 0;
+      let visRight = vw;
+      let visBottom = vh;
+      if (clipBounds) {
+        if (isValidNumber(clipBounds.left)) visLeft = Math.max(visLeft, clipBounds.left);
+        if (isValidNumber(clipBounds.top)) visTop = Math.max(visTop, clipBounds.top);
+        if (isValidNumber(clipBounds.right)) visRight = Math.min(visRight, clipBounds.right);
+        if (isValidNumber(clipBounds.bottom)) visBottom = Math.min(visBottom, clipBounds.bottom);
+      }
+
+      if (!triggerRect ||
+          triggerRect.bottom <= visTop ||
+          triggerRect.top >= visBottom ||
+          triggerRect.right <= visLeft ||
+          triggerRect.left >= visRight) {
+        return { visible: false, x: POPOVER_MARGIN, y: POPOVER_MARGIN, maxHeight: vh - POPOVER_MARGIN * 2, placement: 'bottom' };
+      }
+
+      const popW = Math.max(1, Number(popRect && popRect.width) || 360);
+      const popH = Math.max(1, Number(popRect && popRect.height) || 140);
+
+      const spaceBelow = (vh - POPOVER_MARGIN) - (triggerRect.bottom + POPOVER_GAP);
+      const spaceAbove = (triggerRect.top - POPOVER_GAP) - POPOVER_MARGIN;
+
+      let placement = 'bottom';
+      let y = triggerRect.bottom + POPOVER_GAP;
+      let maxHeight = Math.max(64, vh - POPOVER_MARGIN * 2);
+
+      if (popH <= spaceBelow) {
+        placement = 'bottom';
+        y = triggerRect.bottom + POPOVER_GAP;
+        maxHeight = Math.max(64, spaceBelow);
+      } else if (popH <= spaceAbove) {
+        placement = 'top';
+        y = triggerRect.top - POPOVER_GAP - popH;
+        maxHeight = Math.max(64, spaceAbove);
+      } else if (spaceAbove > spaceBelow && spaceAbove > 24) {
+        placement = 'top';
+        maxHeight = Math.max(48, spaceAbove);
+        const effH = Math.min(popH, maxHeight);
+        y = Math.max(POPOVER_MARGIN, triggerRect.top - POPOVER_GAP - effH);
+      } else {
+        placement = 'bottom';
+        y = triggerRect.bottom + POPOVER_GAP;
+        maxHeight = Math.max(48, spaceBelow);
+      }
+
+      const maxX = Math.max(POPOVER_MARGIN, vw - POPOVER_MARGIN - popW);
+      const x = Math.min(Math.max(POPOVER_MARGIN, triggerRect.left), maxX);
+
+      return {
+        visible: true,
+        x: Math.round(x),
+        y: Math.round(y),
+        maxHeight: Math.max(48, Math.round(maxHeight)),
+        placement
+      };
+    }
+
+    function initPopoverLayer() {
+      const pop = typeof document !== 'undefined' ? document.getElementById('fuente-popover') : null;
+      if (pop && document.body && pop.parentNode !== document.body) {
+        document.body.appendChild(pop);
+      }
+      if (appState.popoverSheetInitialized) return;
+      appState.popoverSheetInitialized = true;
+
+      try {
+        const SheetCtor = (typeof CSSStyleSheet === 'function' && CSSStyleSheet) ||
+          (typeof window !== 'undefined' && typeof window.CSSStyleSheet === 'function' && window.CSSStyleSheet) ||
+          null;
+        if (!SheetCtor || typeof document === 'undefined' || !('adoptedStyleSheets' in document) || !document.adoptedStyleSheets) {
+          appState.popoverFallbackMode = true;
+          return;
+        }
+        const sheet = new SheetCtor();
+        if (typeof sheet.replaceSync !== 'function') {
+          appState.popoverFallbackMode = true;
+          return;
+        }
+        sheet.replaceSync(':root { --pop-x: 8px; --pop-y: 8px; --pop-max-h: 640px; }');
+        document.adoptedStyleSheets = [...Array.from(document.adoptedStyleSheets), sheet];
+        appState.popoverSheet = sheet;
+        appState.popoverFallbackMode = false;
+      } catch (_err) {
+        appState.popoverSheet = null;
+        appState.popoverFallbackMode = true;
+      }
+    }
+
+    function getTriggerClipBounds(triggerEl, kind) {
+      const wrapEl = document.getElementById('tabla-wrap');
+      if (!wrapEl || !wrapEl.contains(triggerEl)) return null;
+      const wrapRect = readLiveRect(wrapEl);
+      if (!wrapRect || wrapRect.width <= 0 || wrapRect.height <= 0) return null;
+
+      let topBound = wrapRect.top;
+      if (kind === 'nd-cell') {
+        const theadEl = document.getElementById('tabla-head');
+        const theadRect = readLiveRect(theadEl);
+        if (theadRect && theadRect.height > 0 && theadRect.bottom > topBound && theadRect.bottom < wrapRect.bottom) {
+          topBound = theadRect.bottom;
+        }
+      }
+      return {
+        left: wrapRect.left,
+        top: topBound,
+        right: wrapRect.right,
+        bottom: wrapRect.bottom
+      };
+    }
+
+    function isTriggerInVisibleBounds(triggerEl, kind = 'nd-cell') {
+      const trigRect = readLiveRect(triggerEl);
+      if (!trigRect) return true;
+      const vp = getViewportDimensions();
+      const clip = getTriggerClipBounds(triggerEl, kind);
+      const res = computePopoverPlacement(trigRect, { width: 120, height: 60 }, vp, clip);
+      return res.visible;
+    }
+
+    function repositionActivePopover() {
+      const pop = document.getElementById('fuente-popover');
+      const active = appState.activePopover;
+      if (!pop || pop.hidden || !active || !active.triggerEl) return;
+
+      if (appState.popoverFallbackMode || !appState.popoverSheet) {
+        pop.classList.add('source-popover--fallback');
+        return;
+      }
+      pop.classList.remove('source-popover--fallback');
+
+      const trigRect = readLiveRect(active.triggerEl);
+      if (!trigRect) return;
+      const popRect = readLiveRect(pop) || { width: 380, height: 148 };
+      const vp = getViewportDimensions();
+      const clip = getTriggerClipBounds(active.triggerEl, active.kind);
+      const placed = computePopoverPlacement(trigRect, popRect, vp, clip);
+
+      if (!placed.visible) {
+        closeSourcePopover(false);
+        return;
+      }
+
+      appState.popoverSheet.replaceSync(
+        `:root { --pop-x: ${placed.x}px; --pop-y: ${placed.y}px; --pop-max-h: ${placed.maxHeight}px; }`
+      );
+      pop.classList.toggle('source-popover--flipped', placed.placement === 'top');
+    }
+
+    function cancelPendingPopoverRaf() {
+      if (appState.popoverRafId === null) return;
+      if (typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(appState.popoverRafId);
+      } else {
+        clearTimeout(appState.popoverRafId);
+      }
+      appState.popoverRafId = null;
+    }
+
+    function schedulePopoverReposition() {
+      const pop = document.getElementById('fuente-popover');
+      if (!pop || pop.hidden || !appState.activePopover) return;
+      if (appState.popoverFallbackMode) {
+        closeSourcePopover(false);
+        return;
+      }
+      if (appState.popoverRafId !== null) return;
+      const scheduleFrame = (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function')
+        ? window.requestAnimationFrame.bind(window)
+        : ((cb) => setTimeout(cb, 0));
+      appState.popoverRafId = scheduleFrame(() => {
+        appState.popoverRafId = null;
+        repositionActivePopover();
+      });
+    }
+
     function clearTriggerAria(trigger) {
       if (!trigger) return;
       trigger.setAttribute('aria-expanded', 'false');
@@ -2040,6 +2282,7 @@
     }
 
     function closeSourcePopover(restoreFocus) {
+      cancelPendingPopoverRaf();
       const pop = document.getElementById('fuente-popover');
       const active = appState.activePopover;
       const fallbackTrigger = appState.activeSourceBtn;
@@ -2055,13 +2298,14 @@
 
       if (!pop || pop.hidden) return;
       pop.hidden = true;
-      pop.classList.remove('source-popover--nd', 'source-popover--end');
-      if (restoreFocus && trigger && typeof trigger.focus === 'function') {
-        trigger.focus();
+      pop.classList.remove('source-popover--nd', 'source-popover--flipped', 'source-popover--fallback');
+      if (restoreFocus && trigger) {
+        focusNoScroll(trigger);
       }
     }
 
     function renderUnifiedPopover({ kind, colKey, triggerEl, titleText, entries, pinned = true, describeTrigger = false }) {
+      initPopoverLayer();
       const pop = document.getElementById('fuente-popover');
       const titleEl = document.getElementById('fuente-popover-titulo');
       const bodyEl = document.getElementById('fuente-popover-body');
@@ -2092,15 +2336,12 @@
       bodyEl.replaceChildren(frag);
 
       const isNd = kind === 'nd-cell' || kind === 'nd-badge';
-      const colIdx = COLUMNS.findIndex((c) => c.key === colKey);
       const closeBtn = document.getElementById('btn-cerrar-popover');
       if (closeBtn) {
         closeBtn.setAttribute('aria-label', isNd ? 'Cerrar globo informativo N/D' : 'Cerrar detalle de fuente');
       }
       if (isNd) pop.classList.add('source-popover--nd');
       else pop.classList.remove('source-popover--nd');
-      if (colIdx >= 7) pop.classList.add('source-popover--end');
-      else pop.classList.remove('source-popover--end');
 
       pop.hidden = false;
       triggerEl.setAttribute('aria-expanded', 'true');
@@ -2110,6 +2351,7 @@
       appState.activePopover = { kind, colKey, triggerEl };
       appState.activeSourceBtn = triggerEl;
       appState.popoverPinned = Boolean(pinned);
+      repositionActivePopover();
     }
 
     function openSourcePopover(colKey, triggerBtn, isAllND) {
@@ -3315,16 +3557,17 @@
       return null;
     }
 
-    function setRovingNdFocus(nextCell) {
+    function setRovingNdFocus(nextCell, { ensureVisible = false } = {}) {
       const cells = appState.currentNdCells;
       if (!nextCell || !Array.isArray(cells) || cells.length === 0) return;
       for (const cell of cells) {
         cell.setAttribute('tabindex', cell === nextCell ? '0' : '-1');
       }
       appState.rovingNdKey = `${nextCell.getAttribute('data-nd-anio')}:${nextCell.getAttribute('data-nd-col')}`;
-      if (typeof nextCell.focus === 'function') {
-        nextCell.focus();
+      if (ensureVisible && typeof nextCell.scrollIntoView === 'function' && !isTriggerInVisibleBounds(nextCell, 'nd-cell')) {
+        nextCell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       }
+      focusNoScroll(nextCell);
     }
 
     function findVerticalNdCell(cells, currentIdx, direction) {
@@ -3343,9 +3586,15 @@
     }
 
     function setupTableInteractions() {
+      initPopoverLayer();
       const btnCerrarPop = document.getElementById('btn-cerrar-popover');
       if (btnCerrarPop) {
         btnCerrarPop.addEventListener('click', () => closeSourcePopover(true));
+      }
+
+      document.addEventListener('scroll', schedulePopoverReposition, { capture: true, passive: true });
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('resize', schedulePopoverReposition);
       }
 
       const wrapEl = document.getElementById('tabla-wrap');
@@ -3355,7 +3604,7 @@
           if (!hit) return;
           ev.stopPropagation();
           if (hit.kind === 'nd-cell') {
-            setRovingNdFocus(hit.el);
+            setRovingNdFocus(hit.el, { ensureVisible: false });
             openNdCellPopover(
               hit.el.getAttribute('data-nd-col'),
               Number(hit.el.getAttribute('data-nd-anio')),
@@ -3399,32 +3648,32 @@
             if (idx >= 0 && cells.length > 0) {
               if (ev.key === 'ArrowRight') {
                 ev.preventDefault();
-                setRovingNdFocus(cells[(idx + 1) % cells.length]);
+                setRovingNdFocus(cells[(idx + 1) % cells.length], { ensureVisible: true });
                 return;
               }
               if (ev.key === 'ArrowLeft') {
                 ev.preventDefault();
-                setRovingNdFocus(cells[(idx - 1 + cells.length) % cells.length]);
+                setRovingNdFocus(cells[(idx - 1 + cells.length) % cells.length], { ensureVisible: true });
                 return;
               }
               if (ev.key === 'ArrowDown') {
                 ev.preventDefault();
-                setRovingNdFocus(findVerticalNdCell(cells, idx, 1));
+                setRovingNdFocus(findVerticalNdCell(cells, idx, 1), { ensureVisible: true });
                 return;
               }
               if (ev.key === 'ArrowUp') {
                 ev.preventDefault();
-                setRovingNdFocus(findVerticalNdCell(cells, idx, -1));
+                setRovingNdFocus(findVerticalNdCell(cells, idx, -1), { ensureVisible: true });
                 return;
               }
               if (ev.key === 'Home') {
                 ev.preventDefault();
-                setRovingNdFocus(cells[0]);
+                setRovingNdFocus(cells[0], { ensureVisible: true });
                 return;
               }
               if (ev.key === 'End') {
                 ev.preventDefault();
-                setRovingNdFocus(cells[cells.length - 1]);
+                setRovingNdFocus(cells[cells.length - 1], { ensureVisible: true });
                 return;
               }
             }

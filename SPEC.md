@@ -335,3 +335,14 @@ function realIncreasePct(nominalPct, inflationPct) {
 | Q6 | CSV: ¿separador `;` con decimal del locale o `,` con decimal `.`? | **Separador `;` con decimal del locale** (`es-MX`), configurable en `CONFIG` |
 | Q7 | ¿Incluir 1987 como año ancla oculto para calcular los aumentos de 1988? | **Sí** (`$6,470 MXP` al 31-dic-1987) |
 | Q8 | 21st MCP no está activo en esta sesión | **Continuar sin 21st MCP**, componentes hechos a mano según `frontend-ui-engineering` |
+
+---
+
+## 14. Versionado de entregas
+
+- **`v1.0.0`:** Dashboard base México `1988–2026` y auditoría de seguridad Fase 3.
+- **`v1.1.0`:** Serie homologada completa de canasta alimentaria urbana `1992–2025` (CONEVAL / INEGI).
+- **`v1.1.1`:** Corrección de recorte visual/CSV en etiqueta de década y normalización presidencial `Nombre (YYYY-YYYY)`.
+- **`v1.2.0`:** Globos informativos en celdas `N/D` y sellos `100% N/D` (`ND_INFO`, motivo, disponibilidad e institución fuente).
+- **`v1.3.0` (siguiente hito):** Incorporación de salario mínimo `2027` tras publicación oficial de la resolución en el DOF.
+- **`v1.4.0` (hito posterior):** Cierre estadístico anual de `2026` (INPC dic-dic, tipo de cambio promedio anual Banxico y LPEI dic-2026 INEGI).

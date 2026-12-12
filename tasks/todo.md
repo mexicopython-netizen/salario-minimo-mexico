@@ -136,3 +136,14 @@ Convención: cada tarea = 1 commit semántico. `[T]` = se escribe primero el tes
 ### Checkpoint D → Fase 3 (Strix)
 - [x] Suite automatizada (unitaria + integración DOM, 44/44) en verde · Git limpio · `graphify update .` actualizado
 - [x] Revisión visual del usuario en `index.html` (Chrome/Firefox) y confirmación explícita antes de abrir Docker para Fase 3
+
+---
+
+## Versionado
+
+- **`v1.0.0`:** Lanzamiento base `1988–2026`.
+- **`v1.1.0`:** Serie canasta alimentaria urbana `1992–2025`.
+- **`v1.1.1`:** Patch de etiquetas de década y periodos presidenciales.
+- **`v1.2.0`:** Feature de globos informativos en celdas `N/D` y sellos `100% N/D`.
+- **`v1.3.0` (pendiente):** Misión resolución DOF salario mínimo `2027`.
+- **`v1.4.0` (pendiente):** Misión cierre anual `2026` (INPC, FIX Banxico y LPEI dic-2026).

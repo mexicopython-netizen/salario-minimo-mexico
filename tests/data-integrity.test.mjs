@@ -77,3 +77,40 @@ test('FUENTES documenta las 14 columnas con institución, serie y URL', () => {
     assert.ok(typeof src.url === 'string' && /^https?:\/\//.test(src.url), `sin URL válida en ${key}`);
   }
 });
+
+test('etiquetas de década tienen paréntesis balanceados y sin truncamiento en toda la serie', () => {
+  const { CONFIG, RAW_DATA, RECONVERSIONES, enrichData } = loadApp();
+  const data = enrichData(RAW_DATA, CONFIG, RECONVERSIONES);
+  for (const row of data) {
+    const dec = row.decada;
+    const opens = (dec.match(/\(/g) || []).length;
+    const closes = (dec.match(/\)/g) || []).length;
+    assert.equal(opens, closes, `paréntesis desbalanceados en década de ${row.anio}: ${dec}`);
+    assert.match(dec, /^\d{4}-\d{4}(?: \(parcial\))?$/, `formato de década inválido en ${row.anio}: ${dec}`);
+  }
+  const r2026 = data.find((r) => r.anio === 2026);
+  assert.equal(r2026.decada, '2020-2029 (parcial)');
+});
+
+test('gobierno incluye nombre completo y periodo presidencial (YYYY-YYYY) en toda la serie', () => {
+  const { RAW_DATA } = loadApp();
+  const expectedByYear = (anio) => {
+    if (anio === 1987) return 'Miguel de la Madrid Hurtado (1982-1988)';
+    if (anio <= 1993) return 'Carlos Salinas de Gortari (1988-1994)';
+    if (anio <= 1999) return 'Ernesto Zedillo Ponce de León (1994-2000)';
+    if (anio <= 2005) return 'Vicente Fox Quesada (2000-2006)';
+    if (anio <= 2011) return 'Felipe Calderón Hinojosa (2006-2012)';
+    if (anio <= 2017) return 'Enrique Peña Nieto (2012-2018)';
+    if (anio <= 2023) return 'Andrés Manuel López Obrador (2018-2024)';
+    return 'Claudia Sheinbaum Pardo (2024-2030)';
+  };
+
+  for (const row of RAW_DATA) {
+    assert.match(
+      row.gobierno,
+      /^[^\s()].+\s\(\d{4}-\d{4}\)$/,
+      `formato presidente+periodo inválido en ${row.anio}: ${row.gobierno}`
+    );
+    assert.equal(row.gobierno, expectedByYear(row.anio), `presidente inesperado en ${row.anio}`);
+  }
+});

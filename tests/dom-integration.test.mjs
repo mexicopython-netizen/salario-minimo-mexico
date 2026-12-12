@@ -335,3 +335,52 @@ test('integración DOM: degradación elegante cuando Chart.js CDN falla', () => 
   document.getElementById('btn-export-csv').click();
   assert.equal(createdUrls.length, 1);
 });
+
+test('integración fila 2026: tabla, tooltips, CSS anti-recorte y CSV muestran década y presidente completos', () => {
+  const env = createFakeDomEnvironment({ chartAvailable: true });
+  const { document, createdCharts } = env;
+
+  // Ir a última página para inspeccionar la fila 2026 renderizada en DOM
+  document.getElementById('btn-pag-ultima').click();
+  const rowsDom = document.getElementById('tabla-body').children;
+  const row2026Dom = rowsDom.find((tr) => tr.children[0] && tr.children[0].textContent === '2026');
+  assert.ok(row2026Dom, 'no se encontró la fila 2026 en la última página de la tabla');
+  assert.equal(row2026Dom.children[12].textContent, 'Claudia Sheinbaum Pardo (2024-2030)');
+  assert.equal(row2026Dom.children[12].title, 'Claudia Sheinbaum Pardo (2024-2030)');
+  assert.equal(row2026Dom.children[13].textContent, '2020-2029 (parcial)');
+  assert.equal(row2026Dom.children[13].title, '2020-2029 (parcial)');
+
+  // Tooltip de Gráfica 5 por gobierno y por década muestra etiqueta íntegra
+  const g5Gov = createdCharts.filter((c) => !c.destroyed && c.ctx === document.getElementById('chart-g5').getContext()).at(-1);
+  assert.ok(g5Gov);
+  const lastGovIdx = g5Gov.config.data.labels.length - 1;
+  assert.equal(g5Gov.config.data.labels[lastGovIdx], 'Claudia Sheinbaum Pardo (2024-2030)');
+  assert.equal(
+    g5Gov.config.options.plugins.tooltip.callbacks.title([{ dataIndex: lastGovIdx }]),
+    'Claudia Sheinbaum Pardo (2024-2030)'
+  );
+
+  const g5Sel = document.getElementById('g5-agrupacion');
+  g5Sel.value = 'decada';
+  g5Sel.dispatchEvent('change');
+  const g5Dec = createdCharts.filter((c) => !c.destroyed && c.ctx === document.getElementById('chart-g5').getContext()).at(-1);
+  const lastDecIdx = g5Dec.config.data.labels.length - 1;
+  assert.equal(g5Dec.config.data.labels[lastDecIdx], '2020-2029 (parcial)');
+  assert.equal(
+    g5Dec.config.options.plugins.tooltip.callbacks.title([{ dataIndex: lastDecIdx }]),
+    '2020-2029 (parcial)'
+  );
+
+  // CSV exportado: fila 2026 contiene presidente con periodo y década completa con ")" final
+  document.getElementById('btn-export-csv').click();
+  const csvText = env.getLastBlobParts()[0];
+  const line2026 = csvText.slice(1).split('\r\n').find((l) => l.startsWith('2026;'));
+  assert.ok(line2026, 'falta fila 2026 en CSV exportado');
+  assert.ok(line2026.includes('"Claudia Sheinbaum Pardo (2024-2030)"'), `gobierno inesperado en CSV: ${line2026}`);
+  assert.ok(line2026.endsWith(';"2020-2029 (parcial)"'), `década truncada o sin cierre en CSV: ${line2026}`);
+
+  // Regla CSS anti-recorte en contenedor con scroll para última columna (Década)
+  const html = readIndex();
+  assert.match(html, /scrollbar-gutter:\s*stable/);
+  assert.match(html, /tbody\s+td:last-child[\s\S]*?padding-right:\s*1\.5rem/);
+});

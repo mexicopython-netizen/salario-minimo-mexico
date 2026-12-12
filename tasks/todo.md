@@ -145,5 +145,6 @@ Convención: cada tarea = 1 commit semántico. `[T]` = se escribe primero el tes
 - **`v1.1.0`:** Serie canasta alimentaria urbana `1992–2025`.
 - **`v1.1.1`:** Patch de etiquetas de década y periodos presidenciales.
 - **`v1.2.0`:** Feature de globos informativos en celdas `N/D` y sellos `100% N/D`.
+- **`v1.2.1`:** Patch de anclaje de popovers al viewport con capa `fixed` y reposicionamiento en `scroll`/`resize`.
 - **`v1.3.0` (pendiente):** Misión resolución DOF salario mínimo `2027`.
 - **`v1.4.0` (pendiente):** Misión cierre anual `2026` (INPC, FIX Banxico y LPEI dic-2026).

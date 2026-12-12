@@ -344,5 +344,6 @@ function realIncreasePct(nominalPct, inflationPct) {
 - **`v1.1.0`:** Serie homologada completa de canasta alimentaria urbana `1992–2025` (CONEVAL / INEGI).
 - **`v1.1.1`:** Corrección de recorte visual/CSV en etiqueta de década y normalización presidencial `Nombre (YYYY-YYYY)`.
 - **`v1.2.0`:** Globos informativos en celdas `N/D` y sellos `100% N/D` (`ND_INFO`, motivo, disponibilidad e institución fuente).
+- **`v1.2.1`:** Anclaje de popovers al viewport en capa `position: fixed` (`<body>`), coordenadas vía `document.adoptedStyleSheets` y reposicionamiento con `rAF` en `scroll`/`resize`.
 - **`v1.3.0` (siguiente hito):** Incorporación de salario mínimo `2027` tras publicación oficial de la resolución en el DOF.
 - **`v1.4.0` (hito posterior):** Cierre estadístico anual de `2026` (INPC dic-dic, tipo de cambio promedio anual Banxico y LPEI dic-2026 INEGI).

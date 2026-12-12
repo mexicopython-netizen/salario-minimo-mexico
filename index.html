@@ -532,6 +532,7 @@
     .table-wrap {
       overflow-x: auto;
       max-height: 620px;
+      scrollbar-gutter: stable;
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
     }
@@ -612,6 +613,12 @@
       padding: 0.4375rem 0.625rem;
       border-bottom: 1px solid var(--border-subtle);
       white-space: nowrap;
+    }
+
+    thead th:last-child,
+    tbody td:last-child,
+    tfoot td:last-child {
+      padding-right: 1.5rem;
     }
 
     tbody tr:hover {
@@ -775,12 +782,14 @@
         padding: 1.25rem;
       }
 
-      .filters-grid {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-      }
-
       .conclusions-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 1280px) {
+      .filters-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
       }
     }
 
@@ -1150,7 +1159,7 @@
         titulo: 'Gobierno / Presidente al 31 de diciembre',
         institucion: 'Presidencia de la República / Diario Oficial de la Federación',
         serie: 'Titular del Poder Ejecutivo Federal vigente el 31 de diciembre de cada año',
-        formula: 'Convención al 31-dic (transiciones 1-dic-1988..2018 y 1-oct-2024)',
+        formula: 'Nombre y periodo constitucional vigente al 31-dic (transiciones 1-dic-1988..2018 y 1-oct-2024)',
         url: 'https://www.gob.mx/presidencia'
       },
       decada: {
@@ -1175,46 +1184,46 @@
     // Datos oficiales verificados (1987 es ancla oculta para variación de 1988).
     // Montos monetarios de 1987–1992 en pesos viejos (MXP); 1993–2026 en MXN.
     const RAW_DATA = Object.freeze([
-      { anio: 1987, salario: 6470, moneda: 'MXP', inflacionDic: 159.17, tipoCambio: null, canasta: null, gobierno: 'Miguel de la Madrid Hurtado', nota: 'Ancla 16-dic-1987 ($6,470 MXP; 5 ajustes en 1987; PSE dic-1987).' },
-      { anio: 1988, salario: 8000, moneda: 'MXP', inflacionDic: 51.66, tipoCambio: 2287.1, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene: $7,765; 1-mar: $8,000 MXP. PECE/PSE. Transición presidencial 1-dic-1988.' },
-      { anio: 1989, salario: 10080, moneda: 'MXP', inflacionDic: 19.70, tipoCambio: 2481.6, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene: $8,640; 1-jul: $9,160; 4-dic: $10,080 MXP.' },
-      { anio: 1990, salario: 11900, moneda: 'MXP', inflacionDic: 29.93, tipoCambio: 2838.5, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene: $10,080; 16-nov: $11,900 MXP.' },
-      { anio: 1991, salario: 13330, moneda: 'MXP', inflacionDic: 18.79, tipoCambio: 3018.5, canasta: null, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene: $11,900; 11-nov: $13,330 MXP.' },
-      { anio: 1992, salario: 13330, moneda: 'MXP', inflacionDic: 11.94, tipoCambio: 3094.5, canasta: 182.80, gobierno: 'Carlos Salinas de Gortari', nota: 'Vigente todo 1992 desde 11-nov-1991 ($13,330 MXP; 0% dic-dic). Inicio de serie homologada CONEVAL LPEI (ene-1992, ya en MXN actuales).' },
-      { anio: 1993, salario: 14.27, moneda: 'MXN', inflacionDic: 8.01, tipoCambio: 3.1152, canasta: 191.48, gobierno: 'Carlos Salinas de Gortari', nota: '1-ene-1993 entra en vigor Nuevo Peso (1 N$/MXN = 1,000 MXP).' },
-      { anio: 1994, salario: 15.27, moneda: 'MXN', inflacionDic: 7.05, tipoCambio: 3.3890, canasta: 199.32, gobierno: 'Ernesto Zedillo Ponce de León', nota: 'Crisis cambiaria dic-1994 ("Error de diciembre"). Transición presidencial 1-dic-1994.' },
-      { anio: 1995, salario: 20.15, moneda: 'MXN', inflacionDic: 51.97, tipoCambio: 6.4268, canasta: 299.21, gobierno: 'Ernesto Zedillo Ponce de León', nota: '1-ene: $16.34; 1-abr: $18.30; 4-dic: $20.15 MXN. Libre flotación cambiaria.' },
-      { anio: 1996, salario: 26.45, moneda: 'MXN', inflacionDic: 27.70, tipoCambio: 7.5992, canasta: 390.66, gobierno: 'Ernesto Zedillo Ponce de León', nota: '1-ene: $20.15; 1-abr: $22.60; 3-dic: $26.45 MXN.' },
-      { anio: 1997, salario: 26.45, moneda: 'MXN', inflacionDic: 15.72, tipoCambio: 7.9167, canasta: 441.22, gobierno: 'Ernesto Zedillo Ponce de León', nota: 'Ajuste anticipado el 3-dic-1996; sin ajuste en dic-1997.' },
-      { anio: 1998, salario: 34.45, moneda: 'MXN', inflacionDic: 18.61, tipoCambio: 9.1537, canasta: 527.32, gobierno: 'Ernesto Zedillo Ponce de León', nota: '1-ene: $30.20; 3-dic: $34.45 MXN.' },
-      { anio: 1999, salario: 34.45, moneda: 'MXN', inflacionDic: 12.32, tipoCambio: 9.5532, canasta: 573.11, gobierno: 'Ernesto Zedillo Ponce de León', nota: 'Ajuste anticipado el 3-dic-1998; sin ajuste en dic-1999.' },
-      { anio: 2000, salario: 37.90, moneda: 'MXN', inflacionDic: 8.96, tipoCambio: 9.4568, canasta: 624.65, gobierno: 'Vicente Fox Quesada', nota: 'Transición presidencial 1-dic-2000.' },
-      { anio: 2001, salario: 40.35, moneda: 'MXN', inflacionDic: 4.40, tipoCambio: 9.3360, canasta: 646.93, gobierno: 'Vicente Fox Quesada', nota: 'Adopción de esquema de objetivos de inflación por Banxico.' },
-      { anio: 2002, salario: 42.15, moneda: 'MXN', inflacionDic: 5.70, tipoCambio: 9.6714, canasta: 679.71, gobierno: 'Vicente Fox Quesada', nota: '' },
-      { anio: 2003, salario: 43.65, moneda: 'MXN', inflacionDic: 3.98, tipoCambio: 10.7913, canasta: 716.69, gobierno: 'Vicente Fox Quesada', nota: '' },
-      { anio: 2004, salario: 45.24, moneda: 'MXN', inflacionDic: 5.19, tipoCambio: 11.2871, canasta: 771.25, gobierno: 'Vicente Fox Quesada', nota: '' },
-      { anio: 2005, salario: 46.80, moneda: 'MXN', inflacionDic: 3.33, tipoCambio: 10.8895, canasta: 785.46, gobierno: 'Vicente Fox Quesada', nota: '' },
-      { anio: 2006, salario: 48.67, moneda: 'MXN', inflacionDic: 4.05, tipoCambio: 10.9034, canasta: 841.96, gobierno: 'Felipe Calderón Hinojosa', nota: 'Transición presidencial 1-dic-2006.' },
-      { anio: 2007, salario: 50.57, moneda: 'MXN', inflacionDic: 3.76, tipoCambio: 10.9274, canasta: 876.96, gobierno: 'Felipe Calderón Hinojosa', nota: '' },
-      { anio: 2008, salario: 52.59, moneda: 'MXN', inflacionDic: 6.53, tipoCambio: 11.1438, canasta: 960.48, gobierno: 'Felipe Calderón Hinojosa', nota: 'Inicio de crisis financiera global.' },
-      { anio: 2009, salario: 54.80, moneda: 'MXN', inflacionDic: 3.57, tipoCambio: 13.4983, canasta: 998.64, gobierno: 'Felipe Calderón Hinojosa', nota: 'Depreciación cambiaria por recesión global.' },
-      { anio: 2010, salario: 57.46, moneda: 'MXN', inflacionDic: 4.40, tipoCambio: 12.6287, canasta: 1041.93, gobierno: 'Felipe Calderón Hinojosa', nota: '' },
-      { anio: 2011, salario: 59.82, moneda: 'MXN', inflacionDic: 3.82, tipoCambio: 12.4301, canasta: 1092.94, gobierno: 'Felipe Calderón Hinojosa', nota: 'Desde jul-2011 INEGI asume el cálculo oficial del INPC.' },
-      { anio: 2012, salario: 62.33, moneda: 'MXN', inflacionDic: 3.57, tipoCambio: 13.1689, canasta: 1178.00, gobierno: 'Enrique Peña Nieto', nota: '27-nov-2012 se fusionan Áreas A y B. Transición presidencial 1-dic-2012.' },
-      { anio: 2013, salario: 64.76, moneda: 'MXN', inflacionDic: 3.97, tipoCambio: 12.7696, canasta: 1235.26, gobierno: 'Enrique Peña Nieto', nota: '' },
-      { anio: 2014, salario: 67.29, moneda: 'MXN', inflacionDic: 4.08, tipoCambio: 13.3032, canasta: 1309.36, gobierno: 'Enrique Peña Nieto', nota: '' },
-      { anio: 2015, salario: 70.10, moneda: 'MXN', inflacionDic: 2.13, tipoCambio: 15.8810, canasta: 1341.26, gobierno: 'Enrique Peña Nieto', nota: '1-oct-2015 se unifica el país en un solo Salario Mínimo Único Nacional.' },
-      { anio: 2016, salario: 73.04, moneda: 'MXN', inflacionDic: 3.36, tipoCambio: 18.6886, canasta: 1400.83, gobierno: 'Enrique Peña Nieto', nota: '' },
-      { anio: 2017, salario: 88.36, moneda: 'MXN', inflacionDic: 6.77, tipoCambio: 18.9066, canasta: 1513.63, gobierno: 'Enrique Peña Nieto', nota: '1-ene: $80.04; 1-dic: $88.36 MXN (aplicación de Monto Independiente de Recuperación, MIR).' },
-      { anio: 2018, salario: 88.36, moneda: 'MXN', inflacionDic: 4.83, tipoCambio: 19.2373, canasta: 1586.96, gobierno: 'Andrés Manuel López Obrador', nota: 'Ajuste anticipado el 1-dic-2017. Transición presidencial 1-dic-2018.' },
-      { anio: 2019, salario: 102.68, moneda: 'MXN', inflacionDic: 2.83, tipoCambio: 19.2574, canasta: 1637.36, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (se crea Zona Libre de la Frontera Norte ZLFN en $176.72).' },
-      { anio: 2020, salario: 123.22, moneda: 'MXN', inflacionDic: 3.15, tipoCambio: 21.4976, canasta: 1713.89, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (ZLFN $185.56). Pandemia COVID-19.' },
-      { anio: 2021, salario: 141.70, moneda: 'MXN', inflacionDic: 7.36, tipoCambio: 20.2822, canasta: 1901.66, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (ZLFN $213.39).' },
-      { anio: 2022, salario: 172.87, moneda: 'MXN', inflacionDic: 7.82, tipoCambio: 20.1218, canasta: 2124.70, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (ZLFN $260.34).' },
-      { anio: 2023, salario: 207.44, moneda: 'MXN', inflacionDic: 4.66, tipoCambio: 17.7340, canasta: 2269.57, gobierno: 'Andrés Manuel López Obrador', nota: 'Zona General (ZLFN $312.41).' },
-      { anio: 2024, salario: 248.93, moneda: 'MXN', inflacionDic: 4.21, tipoCambio: 18.3300, canasta: 2363.67, gobierno: 'Claudia Sheinbaum Pardo', nota: 'Zona General (ZLFN $374.89). Transición presidencial 1-oct-2024.' },
-      { anio: 2025, salario: 278.80, moneda: 'MXN', inflacionDic: 3.69, tipoCambio: 19.2000, canasta: 2467.15, gobierno: 'Claudia Sheinbaum Pardo', nota: 'Zona General (ZLFN $419.88). INEGI asume medición de Líneas de Pobreza desde jul-2025.' },
-      { anio: 2026, salario: 315.04, moneda: 'MXN', inflacionDic: null, tipoCambio: null, canasta: null, gobierno: 'Claudia Sheinbaum Pardo', nota: 'Zona General (ZLFN $440.87). Año en curso: cierre anual dic-dic de inflación, tipo de cambio y canasta aún N/D.' }
+      { anio: 1987, salario: 6470, moneda: 'MXP', inflacionDic: 159.17, tipoCambio: null, canasta: null, gobierno: 'Miguel de la Madrid Hurtado (1982-1988)', nota: 'Ancla 16-dic-1987 ($6,470 MXP; 5 ajustes en 1987; PSE dic-1987).' },
+      { anio: 1988, salario: 8000, moneda: 'MXP', inflacionDic: 51.66, tipoCambio: 2287.1, canasta: null, gobierno: 'Carlos Salinas de Gortari (1988-1994)', nota: '1-ene: $7,765; 1-mar: $8,000 MXP. PECE/PSE. Transición presidencial 1-dic-1988.' },
+      { anio: 1989, salario: 10080, moneda: 'MXP', inflacionDic: 19.70, tipoCambio: 2481.6, canasta: null, gobierno: 'Carlos Salinas de Gortari (1988-1994)', nota: '1-ene: $8,640; 1-jul: $9,160; 4-dic: $10,080 MXP.' },
+      { anio: 1990, salario: 11900, moneda: 'MXP', inflacionDic: 29.93, tipoCambio: 2838.5, canasta: null, gobierno: 'Carlos Salinas de Gortari (1988-1994)', nota: '1-ene: $10,080; 16-nov: $11,900 MXP.' },
+      { anio: 1991, salario: 13330, moneda: 'MXP', inflacionDic: 18.79, tipoCambio: 3018.5, canasta: null, gobierno: 'Carlos Salinas de Gortari (1988-1994)', nota: '1-ene: $11,900; 11-nov: $13,330 MXP.' },
+      { anio: 1992, salario: 13330, moneda: 'MXP', inflacionDic: 11.94, tipoCambio: 3094.5, canasta: 182.80, gobierno: 'Carlos Salinas de Gortari (1988-1994)', nota: 'Vigente todo 1992 desde 11-nov-1991 ($13,330 MXP; 0% dic-dic). Inicio de serie homologada CONEVAL LPEI (ene-1992, ya en MXN actuales).' },
+      { anio: 1993, salario: 14.27, moneda: 'MXN', inflacionDic: 8.01, tipoCambio: 3.1152, canasta: 191.48, gobierno: 'Carlos Salinas de Gortari (1988-1994)', nota: '1-ene-1993 entra en vigor Nuevo Peso (1 N$/MXN = 1,000 MXP).' },
+      { anio: 1994, salario: 15.27, moneda: 'MXN', inflacionDic: 7.05, tipoCambio: 3.3890, canasta: 199.32, gobierno: 'Ernesto Zedillo Ponce de León (1994-2000)', nota: 'Crisis cambiaria dic-1994 ("Error de diciembre"). Transición presidencial 1-dic-1994.' },
+      { anio: 1995, salario: 20.15, moneda: 'MXN', inflacionDic: 51.97, tipoCambio: 6.4268, canasta: 299.21, gobierno: 'Ernesto Zedillo Ponce de León (1994-2000)', nota: '1-ene: $16.34; 1-abr: $18.30; 4-dic: $20.15 MXN. Libre flotación cambiaria.' },
+      { anio: 1996, salario: 26.45, moneda: 'MXN', inflacionDic: 27.70, tipoCambio: 7.5992, canasta: 390.66, gobierno: 'Ernesto Zedillo Ponce de León (1994-2000)', nota: '1-ene: $20.15; 1-abr: $22.60; 3-dic: $26.45 MXN.' },
+      { anio: 1997, salario: 26.45, moneda: 'MXN', inflacionDic: 15.72, tipoCambio: 7.9167, canasta: 441.22, gobierno: 'Ernesto Zedillo Ponce de León (1994-2000)', nota: 'Ajuste anticipado el 3-dic-1996; sin ajuste en dic-1997.' },
+      { anio: 1998, salario: 34.45, moneda: 'MXN', inflacionDic: 18.61, tipoCambio: 9.1537, canasta: 527.32, gobierno: 'Ernesto Zedillo Ponce de León (1994-2000)', nota: '1-ene: $30.20; 3-dic: $34.45 MXN.' },
+      { anio: 1999, salario: 34.45, moneda: 'MXN', inflacionDic: 12.32, tipoCambio: 9.5532, canasta: 573.11, gobierno: 'Ernesto Zedillo Ponce de León (1994-2000)', nota: 'Ajuste anticipado el 3-dic-1998; sin ajuste en dic-1999.' },
+      { anio: 2000, salario: 37.90, moneda: 'MXN', inflacionDic: 8.96, tipoCambio: 9.4568, canasta: 624.65, gobierno: 'Vicente Fox Quesada (2000-2006)', nota: 'Transición presidencial 1-dic-2000.' },
+      { anio: 2001, salario: 40.35, moneda: 'MXN', inflacionDic: 4.40, tipoCambio: 9.3360, canasta: 646.93, gobierno: 'Vicente Fox Quesada (2000-2006)', nota: 'Adopción de esquema de objetivos de inflación por Banxico.' },
+      { anio: 2002, salario: 42.15, moneda: 'MXN', inflacionDic: 5.70, tipoCambio: 9.6714, canasta: 679.71, gobierno: 'Vicente Fox Quesada (2000-2006)', nota: '' },
+      { anio: 2003, salario: 43.65, moneda: 'MXN', inflacionDic: 3.98, tipoCambio: 10.7913, canasta: 716.69, gobierno: 'Vicente Fox Quesada (2000-2006)', nota: '' },
+      { anio: 2004, salario: 45.24, moneda: 'MXN', inflacionDic: 5.19, tipoCambio: 11.2871, canasta: 771.25, gobierno: 'Vicente Fox Quesada (2000-2006)', nota: '' },
+      { anio: 2005, salario: 46.80, moneda: 'MXN', inflacionDic: 3.33, tipoCambio: 10.8895, canasta: 785.46, gobierno: 'Vicente Fox Quesada (2000-2006)', nota: '' },
+      { anio: 2006, salario: 48.67, moneda: 'MXN', inflacionDic: 4.05, tipoCambio: 10.9034, canasta: 841.96, gobierno: 'Felipe Calderón Hinojosa (2006-2012)', nota: 'Transición presidencial 1-dic-2006.' },
+      { anio: 2007, salario: 50.57, moneda: 'MXN', inflacionDic: 3.76, tipoCambio: 10.9274, canasta: 876.96, gobierno: 'Felipe Calderón Hinojosa (2006-2012)', nota: '' },
+      { anio: 2008, salario: 52.59, moneda: 'MXN', inflacionDic: 6.53, tipoCambio: 11.1438, canasta: 960.48, gobierno: 'Felipe Calderón Hinojosa (2006-2012)', nota: 'Inicio de crisis financiera global.' },
+      { anio: 2009, salario: 54.80, moneda: 'MXN', inflacionDic: 3.57, tipoCambio: 13.4983, canasta: 998.64, gobierno: 'Felipe Calderón Hinojosa (2006-2012)', nota: 'Depreciación cambiaria por recesión global.' },
+      { anio: 2010, salario: 57.46, moneda: 'MXN', inflacionDic: 4.40, tipoCambio: 12.6287, canasta: 1041.93, gobierno: 'Felipe Calderón Hinojosa (2006-2012)', nota: '' },
+      { anio: 2011, salario: 59.82, moneda: 'MXN', inflacionDic: 3.82, tipoCambio: 12.4301, canasta: 1092.94, gobierno: 'Felipe Calderón Hinojosa (2006-2012)', nota: 'Desde jul-2011 INEGI asume el cálculo oficial del INPC.' },
+      { anio: 2012, salario: 62.33, moneda: 'MXN', inflacionDic: 3.57, tipoCambio: 13.1689, canasta: 1178.00, gobierno: 'Enrique Peña Nieto (2012-2018)', nota: '27-nov-2012 se fusionan Áreas A y B. Transición presidencial 1-dic-2012.' },
+      { anio: 2013, salario: 64.76, moneda: 'MXN', inflacionDic: 3.97, tipoCambio: 12.7696, canasta: 1235.26, gobierno: 'Enrique Peña Nieto (2012-2018)', nota: '' },
+      { anio: 2014, salario: 67.29, moneda: 'MXN', inflacionDic: 4.08, tipoCambio: 13.3032, canasta: 1309.36, gobierno: 'Enrique Peña Nieto (2012-2018)', nota: '' },
+      { anio: 2015, salario: 70.10, moneda: 'MXN', inflacionDic: 2.13, tipoCambio: 15.8810, canasta: 1341.26, gobierno: 'Enrique Peña Nieto (2012-2018)', nota: '1-oct-2015 se unifica el país en un solo Salario Mínimo Único Nacional.' },
+      { anio: 2016, salario: 73.04, moneda: 'MXN', inflacionDic: 3.36, tipoCambio: 18.6886, canasta: 1400.83, gobierno: 'Enrique Peña Nieto (2012-2018)', nota: '' },
+      { anio: 2017, salario: 88.36, moneda: 'MXN', inflacionDic: 6.77, tipoCambio: 18.9066, canasta: 1513.63, gobierno: 'Enrique Peña Nieto (2012-2018)', nota: '1-ene: $80.04; 1-dic: $88.36 MXN (aplicación de Monto Independiente de Recuperación, MIR).' },
+      { anio: 2018, salario: 88.36, moneda: 'MXN', inflacionDic: 4.83, tipoCambio: 19.2373, canasta: 1586.96, gobierno: 'Andrés Manuel López Obrador (2018-2024)', nota: 'Ajuste anticipado el 1-dic-2017. Transición presidencial 1-dic-2018.' },
+      { anio: 2019, salario: 102.68, moneda: 'MXN', inflacionDic: 2.83, tipoCambio: 19.2574, canasta: 1637.36, gobierno: 'Andrés Manuel López Obrador (2018-2024)', nota: 'Zona General (se crea Zona Libre de la Frontera Norte ZLFN en $176.72).' },
+      { anio: 2020, salario: 123.22, moneda: 'MXN', inflacionDic: 3.15, tipoCambio: 21.4976, canasta: 1713.89, gobierno: 'Andrés Manuel López Obrador (2018-2024)', nota: 'Zona General (ZLFN $185.56). Pandemia COVID-19.' },
+      { anio: 2021, salario: 141.70, moneda: 'MXN', inflacionDic: 7.36, tipoCambio: 20.2822, canasta: 1901.66, gobierno: 'Andrés Manuel López Obrador (2018-2024)', nota: 'Zona General (ZLFN $213.39).' },
+      { anio: 2022, salario: 172.87, moneda: 'MXN', inflacionDic: 7.82, tipoCambio: 20.1218, canasta: 2124.70, gobierno: 'Andrés Manuel López Obrador (2018-2024)', nota: 'Zona General (ZLFN $260.34).' },
+      { anio: 2023, salario: 207.44, moneda: 'MXN', inflacionDic: 4.66, tipoCambio: 17.7340, canasta: 2269.57, gobierno: 'Andrés Manuel López Obrador (2018-2024)', nota: 'Zona General (ZLFN $312.41).' },
+      { anio: 2024, salario: 248.93, moneda: 'MXN', inflacionDic: 4.21, tipoCambio: 18.3300, canasta: 2363.67, gobierno: 'Claudia Sheinbaum Pardo (2024-2030)', nota: 'Zona General (ZLFN $374.89). Transición presidencial 1-oct-2024.' },
+      { anio: 2025, salario: 278.80, moneda: 'MXN', inflacionDic: 3.69, tipoCambio: 19.2000, canasta: 2467.15, gobierno: 'Claudia Sheinbaum Pardo (2024-2030)', nota: 'Zona General (ZLFN $419.88). INEGI asume medición de Líneas de Pobreza desde jul-2025.' },
+      { anio: 2026, salario: 315.04, moneda: 'MXN', inflacionDic: null, tipoCambio: null, canasta: null, gobierno: 'Claudia Sheinbaum Pardo (2024-2030)', nota: 'Zona General (ZLFN $440.87). Año en curso: cierre anual dic-dic de inflación, tipo de cambio y canasta aún N/D.' }
     ].map((row) => Object.freeze(row)));
 
     // ===== LÓGICA =====
@@ -1670,7 +1679,10 @@
       return data.filter((row) => {
         if (row.anio < minYear || row.anio > maxYear) return false;
         if (f.decada && f.decada !== 'todas' && row.decada !== f.decada) return false;
-        if (f.gobierno && f.gobierno !== 'todos' && row.gobierno !== f.gobierno) return false;
+        if (f.gobierno && f.gobierno !== 'todos') {
+          const baseGov = String(row.gobierno || '').replace(/\s*\(\d{4}-\d{4}\)$/, '');
+          if (row.gobierno !== f.gobierno && baseGov !== f.gobierno) return false;
+        }
         if (useRealMin && (!isValidNumber(row.aumentoRealPct) || row.aumentoRealPct <= realMinVal)) return false;
         if (f.soloPerdidaNominal && !row.nominalMenorInflacion) return false;
         if (!matchesSearch(row, f.searchQuery)) return false;
@@ -1853,6 +1865,8 @@
           }
           if (col.key === 'anio' && row.nota) {
             td.title = row.nota;
+          } else if ((col.key === 'gobierno' || col.key === 'decada') && textVal !== 'N/D') {
+            td.title = textVal;
           }
           tr.appendChild(td);
         }
@@ -2283,11 +2297,17 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          layout: { padding: { right: 16 } },
           animation: reduced ? false : undefined,
           plugins: {
             legend: { display: false },
             tooltip: {
               callbacks: {
+                title: (items) => {
+                  const first = items && items[0];
+                  const item = first ? groups[first.dataIndex] : null;
+                  return item ? item.label : '';
+                },
                 label: (ctx) => {
                   const val = ctx.parsed && isValidNumber(ctx.parsed.y)
                     ? fmtPct(ctx.parsed.y, CONFIG, { signed: true })
@@ -2332,11 +2352,17 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          layout: { padding: { right: 16 } },
           animation: reduced ? false : undefined,
           plugins: {
             legend: { display: false },
             tooltip: {
               callbacks: {
+                title: (items) => {
+                  const first = items && items[0];
+                  const item = first ? groups[first.dataIndex] : null;
+                  return item ? item.label : '';
+                },
                 label: (ctx) => {
                   const item = groups[ctx.dataIndex];
                   const val = item && isValidNumber(item.mean)
@@ -2659,10 +2685,7 @@
       if (dangerous) {
         str = `'${str}`;
       }
-      if (dangerous || str.includes(cfg.csvSeparador) || str.includes('"') || str.includes('\r') || str.includes('\n')) {
-        return `"${str.replace(/"/g, '""')}"`;
-      }
-      return str;
+      return `"${str.replace(/"/g, '""')}"`;
     }
 
     /** Construye contenido CSV RFC 4180 completo con BOM UTF-8 y CRLF. Puro. */

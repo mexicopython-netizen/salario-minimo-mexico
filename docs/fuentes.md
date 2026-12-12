@@ -1,6 +1,6 @@
 # Trazabilidad de fuentes oficiales — México (1988–2026)
 
-Fecha de verificación y consulta: **2026-12-05**.
+Fecha de verificación y consulta: **2026-12-05** (actualización y verificación DOF/CONASAMI 2026–2027: **2026-12-12**).
 Convención del tablero: corte anual al **31 de diciembre** de cada año, expresado en pesos vigentes (`MXN`).
 
 ---
@@ -50,4 +50,18 @@ Convención del tablero: corte anual al **31 de diciembre** de cada año, expres
 - **2000–2009 (`MXN`):** Salarios `$37.90`, `$40.35`, `$42.15`, `$43.65`, `$45.24`, `$46.80`, `$48.67`, `$50.57`, `$52.59`, `$54.80`; inflación `8.96%`, `4.40%`, `5.70%`, `3.98%`, `5.19%`, `3.33%`, `4.05%`, `3.76%`, `6.53%`, `3.57%`; tipo de cambio `9.4568`, `9.3360`, `9.6714`, `10.7913`, `11.2871`, `10.8895`, `10.9034`, `10.9274`, `11.1438`, `13.4983`; canasta alimentaria urbana dic `$624.65`, `$646.93`, `$679.71`, `$716.69`, `$771.25`, `$785.46`, `$841.96`, `$876.96`, `$960.48`, `$998.64`.
 - **2010–2017 (`MXN`):** Salarios `$57.46`, `$59.82`, `$62.33`, `$64.76`, `$67.29`, `$70.10`, `$73.04`, `$88.36`; inflación `4.40%`, `3.82%`, `3.57%`, `3.97%`, `4.08%`, `2.13%`, `3.36%`, `6.77%`; tipo de cambio `12.6287`, `12.4301`, `13.1689`, `12.7696`, `13.3032`, `15.8810`, `18.6886`, `18.9066`; canasta alimentaria urbana dic `$1,041.93`, `$1,092.94`, `$1,178.00`, `$1,235.26`, `$1,309.36`, `$1,341.26`, `$1,400.83`, `$1,513.63`.
 - **2018–2025 (`MXN`):** Salarios `$88.36`, `$102.68`, `$123.22`, `$141.70`, `$172.87`, `$207.44`, `$248.93`, `$278.80`; inflación `4.83%`, `2.83%`, `3.15%`, `7.36%`, `7.82%`, `4.66%`, `4.21%`, `3.69%`; tipo de cambio `19.2373`, `19.2574`, `21.4976`, `20.2822`, `20.1218`, `17.7340`, `18.3300`, `19.2000`; canasta alimentaria urbana dic `$1,586.96`, `$1,637.36`, `$1,713.89`, `$1,901.66`, `$2,124.70`, `$2,269.57`, `$2,363.67`, `$2,467.15`.
-- **2026 (`MXN`):** Salario `$315.04`, Claudia Sheinbaum Pardo; inflación, tipo de cambio y canasta = `N/D`.
+- **2026 (`MXN`):** Salario `$315.04` (Zona General; ZLFN `$440.87`), Claudia Sheinbaum Pardo; inflación, tipo de cambio y canasta = `N/D`. Cross-check verificado el **2026-12-12** contra la *Resolución del H. Consejo de Representantes de la CONASAMI que fija los salarios mínimos generales y profesionales que habrán de regir a partir del 1 de enero de 2026*, publicada en el DOF el `09/12/2025` (https://www.dof.gob.mx/nota_detalle.php?codigo=5775534&fecha=09/12/2025): coincidencia exacta (`$315.04 MXN`).
+
+---
+
+## 5. Seguimiento salario mínimo 2027 (acuerdo anunciado, pendiente de DOF)
+
+- **Estado al `2026-12-12` (Rama B — anunciado, no publicado en DOF):**
+  - **Acuerdo oficial CONASAMI (`2026-12-07`):** El H. Consejo de Representantes de la CONASAMI acordó por unanimidad fijar a partir del `01/01/2027` un salario mínimo diario de **`$348.12 MXN`** para la **Zona del Salario Mínimo General** (`+10.5%` nominal respecto a `$315.04 MXN` de 2026, integrado por un MIR de `$11.83 MXN` más `6.5%` de aumento por fijación) y de **`$462.91 MXN`** para la **Zona Libre de la Frontera Norte** (`+5.0%` respecto a `$440.87 MXN`).
+  - **Verificación en el Diario Oficial de la Federación (`dof.gob.mx`):** Revisados los sumarios oficiales del DOF del `07/12/2026` al `12/12/2026` (https://www.dof.gob.mx/), la resolución **aún no ha sido publicada en el DOF** al `2026-12-12`.
+  - **Criterio aplicado en el tablero:** Conforme a la regla de rigor documental, **no se incorpora la fila `2027` a `RAW_DATA`** y se mantiene `CONFIG.anioFin = 2026` hasta que la resolución sea publicada formalmente en el DOF; el acuerdo queda registrado únicamente en la nota metodológica.
+- **Fuentes oficiales consultadas el `2026-12-12`:**
+  - Comunicado oficial CONASAMI (`07/12/2026`): https://www.gob.mx/conasami/articulos/incremento-a-los-salarios-minimos-para-2027?idiom=es
+  - Tabla oficial CONASAMI 2027 (PDF anexo): https://www.gob.mx/cms/uploads/attachment/file/1119691/Tabla_de_Salarios_Mi_nimos_2027.pdf
+  - Comunicado oficial STPS (`07/12/2026`): https://www.gob.mx/stps/prensa/salario-minimo-aumenta-10-5-en-2027-y-alcanza-10-588-pesos-mensuales-avanza-la-recuperacion-del-poder-adquisitivo?idiom=es-MX
+  - Diario Oficial de la Federación (sumarios `07/12/2026`–`12/12/2026`): https://www.dof.gob.mx/

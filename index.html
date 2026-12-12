@@ -598,13 +598,21 @@
     .col-nd-badge {
       display: inline-block;
       margin-top: 0.25rem;
-      padding: 0.0625rem 0.375rem;
+      padding: 0.125rem 0.4375rem;
+      font-family: inherit;
       font-size: 0.6875rem;
       font-weight: 700;
+      line-height: 1.3;
       border-radius: 3px;
       background-color: var(--bg-warn);
       color: var(--text-warn);
       border: 1px solid var(--series-neg);
+      cursor: pointer;
+    }
+
+    .col-nd-badge:hover,
+    .col-nd-badge[aria-expanded="true"] {
+      border-color: var(--text-warn);
     }
 
     tbody td,
@@ -644,6 +652,36 @@
       font-style: italic;
     }
 
+    tbody td.cell-nd {
+      cursor: pointer;
+      text-decoration: underline dotted var(--border-strong);
+      text-underline-offset: 0.1875rem;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    tbody td.cell-nd:hover,
+    tbody td.cell-nd[aria-expanded="true"] {
+      background-color: var(--bg-warn);
+      color: var(--text-warn);
+    }
+
+    tbody td.cell-nd:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+      background-color: var(--bg-warn);
+      color: var(--text-warn);
+    }
+
+    .nd-legend {
+      margin: 0 0 0.75rem;
+      padding: 0.4375rem 0.75rem;
+      border-left: 3px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 0.8125rem;
+    }
+
     tfoot tr.totals-row th,
     tfoot tr.totals-row td {
       background-color: var(--bg-subtle);
@@ -672,6 +710,16 @@
       border: 1px solid var(--accent);
       border-radius: var(--radius-sm);
       background-color: var(--bg-subtle);
+    }
+
+    .source-popover--nd {
+      border-color: var(--series-neg);
+      background-color: var(--bg-warn);
+    }
+
+    .source-popover--end {
+      margin-left: auto;
+      max-width: 40rem;
     }
 
     .popover-header {
@@ -1003,6 +1051,8 @@
         </div>
       </div>
 
+      <p id="tabla-nd-leyenda" class="nd-legend">Los N/D tienen globo: cursor, tap o Tab+flechas+Enter para ver por qué falta el dato y cuándo se publicará.</p>
+
       <div id="fuente-popover" class="source-popover" role="region" aria-labelledby="fuente-popover-titulo" hidden>
         <div class="popover-header">
           <strong id="fuente-popover-titulo">Fuente de columna</strong>
@@ -1169,6 +1219,102 @@
         formula: 'Math.floor(anio / 10) * 10',
         url: 'https://www.gob.mx/conasami'
       }
+    });
+
+    const ND_INFO_ENTRIES = {
+      inflacionDic: Object.freeze({
+        institucion: 'INEGI',
+        currentTpl: 'Año en curso: INEGI publica el INPC dic-dic de {A} a inicios de ene {A+1} (~8-9).',
+        currentWindowTpl: 'inicios de ene {A+1} (~8-9)',
+        historicalRanges: Object.freeze([]),
+        fallbackTpl: 'Sin dato oficial publicado de INPC dic-dic para {A} (Banxico / INEGI).'
+      }),
+      tipoCambio: Object.freeze({
+        institucion: 'Banco de México (Banxico)',
+        currentTpl: 'Banxico publica el promedio anual oficial de {A} al cerrar el año (~ene {A+1}).',
+        currentWindowTpl: '~ene {A+1}',
+        historicalRanges: Object.freeze([
+          Object.freeze({
+            maxAnio: 1987,
+            bucketId: 'ancla-pre-serie',
+            permanent: true,
+            tpl: 'No existirá nunca: {A} funge únicamente como ancla salarial previa al rango visible.'
+          })
+        ]),
+        fallbackTpl: 'Sin promedio anual oficial FIX publicado para {A} (Banxico).'
+      }),
+      canasta: Object.freeze({
+        institucion: 'CONEVAL / INEGI',
+        institucionActual: 'INEGI',
+        currentTpl: 'Año en curso: INEGI publica la LPEI de dic {A} ~11 ene {A+1}.',
+        currentWindowTpl: '~11 ene {A+1}',
+        historicalRanges: Object.freeze([
+          Object.freeze({
+            maxAnio: 1991,
+            bucketId: 'pre-1992',
+            permanent: true,
+            tpl: 'No existirá nunca: la serie homologada inicia en ene-1992; las líneas previas del Comité Técnico no son comparables.'
+          })
+        ]),
+        fallbackTpl: 'Sin registro oficial homologado de LPEI urbana para {A} (CONEVAL / INEGI).'
+      }),
+      aumentoRealPct: Object.freeze({
+        derived: true,
+        parentCol: 'inflacionDic',
+        altParentCol: 'aumentoNomPct',
+        institucion: 'Cálculo propio sobre CONASAMI e INEGI',
+        tpl: 'Derivado: depende de {columna padre} de {A}; ver globo de esa columna.'
+      }),
+      salarioReal: Object.freeze({
+        derived: true,
+        parentCol: 'inflacionDic',
+        institucion: 'Cálculo propio con INPC encadenado (INEGI / Banxico)',
+        tpl: 'Derivado: depende de {columna padre} de {A}; ver globo de esa columna.'
+      }),
+      salarioUSD: Object.freeze({
+        derived: true,
+        parentCol: 'tipoCambio',
+        institucion: 'Cálculo propio sobre CONASAMI y Banxico',
+        tpl: 'Derivado: depende de {columna padre} de {A}; ver globo de esa columna.'
+      }),
+      canastasCompradas: Object.freeze({
+        derived: true,
+        parentCol: 'canasta',
+        institucion: 'Cálculo propio sobre CONASAMI y CONEVAL / INEGI',
+        tpl: 'Derivado: depende de {columna padre} de {A}; ver globo de esa columna.'
+      }),
+      salarioDiario: Object.freeze({
+        institucion: 'CONASAMI / DOF',
+        currentTpl: 'Pendiente de publicación oficial en el DOF para {A} (CONASAMI / DOF).',
+        currentWindowTpl: 'publicación en DOF ({A})',
+        historicalRanges: Object.freeze([]),
+        fallbackTpl: 'Sin cuota diaria oficial registrada para {A} (CONASAMI / DOF).'
+      }),
+      salarioMensual: Object.freeze({
+        derived: true,
+        parentCol: 'salarioDiario',
+        institucion: 'Cálculo propio sobre CONASAMI',
+        tpl: 'Derivado: depende de {columna padre} de {A}; ver globo de esa columna.'
+      }),
+      aumentoAbs: Object.freeze({
+        derived: true,
+        parentCol: 'salarioMensual',
+        institucion: 'Cálculo propio sobre CONASAMI',
+        tpl: 'Derivado: depende de {columna padre} de {A}; ver globo de esa columna.'
+      }),
+      aumentoNomPct: Object.freeze({
+        derived: true,
+        parentCol: 'salarioMensual',
+        institucion: 'Cálculo propio sobre CONASAMI',
+        tpl: 'Derivado: depende de {columna padre} de {A}; ver globo de esa columna.'
+      })
+    };
+
+    const ND_INFO = Object.freeze({
+      ...ND_INFO_ENTRIES,
+      inflacion: ND_INFO_ENTRIES.inflacionDic,
+      aumentoReal: ND_INFO_ENTRIES.aumentoRealPct,
+      canastasCompra: ND_INFO_ENTRIES.canastasCompradas
     });
 
     const RECONVERSIONES = Object.freeze([
@@ -1597,6 +1743,11 @@
         searchQuery: ''
       },
       activeSourceBtn: null,
+      activePopover: null,
+      popoverPinned: false,
+      rovingNdKey: '',
+      currentNdCells: [],
+      renderedTableRows: [],
       searchTimerId: null
     };
 
@@ -1707,44 +1858,228 @@
       return count;
     }
 
-    function closeSourcePopover(restoreFocus) {
-      const pop = document.getElementById('fuente-popover');
-      if (!pop || pop.hidden) return;
-      pop.hidden = true;
-      const trigger = appState.activeSourceBtn;
-      appState.activeSourceBtn = null;
-      if (trigger) {
-        trigger.setAttribute('aria-expanded', 'false');
-        if (restoreFocus) trigger.focus();
+    function formatNdTemplate(tpl, vars) {
+      return String(tpl || '').replace(/\{([^}]+)\}/g, (_m, k) =>
+        Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : `{${k}}`
+      );
+    }
+
+    function canonicalNdColKey(colKey) {
+      if (colKey === 'inflacion') return 'inflacionDic';
+      if (colKey === 'aumentoReal') return 'aumentoRealPct';
+      if (colKey === 'canastasCompra') return 'canastasCompradas';
+      return colKey;
+    }
+
+    /** Resuelve motivo, disponibilidad e institución para una celda N/D sin hardcodear años. Puro. */
+    function resolveNdCellInfo(colKey, rowOrAnio, cfg = CONFIG) {
+      const key = canonicalNdColKey(colKey);
+      const isObj = rowOrAnio !== null && typeof rowOrAnio === 'object';
+      const anio = typeof rowOrAnio === 'number' && Number.isFinite(rowOrAnio)
+        ? Math.trunc(rowOrAnio)
+        : (isObj && isValidNumber(rowOrAnio.anio) ? Math.trunc(rowOrAnio.anio) : cfg.anioFin);
+      const nextAnio = anio + 1;
+      const entry = ND_INFO[key];
+      const colMeta = COLUMNS.find((c) => c.key === key);
+      const colLabel = colMeta ? colMeta.label : key;
+
+      if (!entry) {
+        return {
+          colKey: key,
+          colLabel,
+          anio,
+          motivo: `Dato no disponible para ${anio}.`,
+          disponibilidad: 'Sin publicación oficial registrada.',
+          institucion: (FUENTES[key] && FUENTES[key].institucion) || 'Fuente oficial',
+          permanent: true,
+          ventana: null,
+          bucketId: 'historico-sin-dato'
+        };
+      }
+
+      if (entry.derived) {
+        let parentKey = entry.parentCol;
+        if (entry.altParentCol && isObj && isValidNumber(rowOrAnio[parentKey]) && !isValidNumber(rowOrAnio[entry.altParentCol])) {
+          parentKey = entry.altParentCol;
+        }
+        const parentColMeta = COLUMNS.find((c) => c.key === parentKey);
+        const parentLabel = parentColMeta ? parentColMeta.label : parentKey;
+        const parentInfo = resolveNdCellInfo(parentKey, rowOrAnio, cfg);
+        const motivo = formatNdTemplate(entry.tpl, {
+          'columna padre': parentLabel,
+          A: anio,
+          'A+1': nextAnio
+        });
+        const disponibilidad = parentInfo.permanent
+          ? `No existirá nunca (depende de ${parentLabel}; ${parentInfo.institucion}).`
+          : `Publicación estimada: ${parentInfo.ventana} (depende de ${parentLabel}; ${parentInfo.institucion}).`;
+        return {
+          colKey: key,
+          colLabel,
+          anio,
+          motivo,
+          disponibilidad,
+          institucion: parentInfo.institucion,
+          permanent: parentInfo.permanent,
+          ventana: parentInfo.ventana,
+          bucketId: parentInfo.bucketId
+        };
+      }
+
+      const ranges = Array.isArray(entry.historicalRanges) ? entry.historicalRanges : [];
+      for (const r of ranges) {
+        const okMin = r.minAnio === undefined || anio >= r.minAnio;
+        const okMax = r.maxAnio === undefined || anio <= r.maxAnio;
+        if (okMin && okMax) {
+          return {
+            colKey: key,
+            colLabel,
+            anio,
+            motivo: formatNdTemplate(r.tpl, { A: anio, 'A+1': nextAnio }),
+            disponibilidad: r.permanent ? 'No existirá nunca en esta serie oficial homologada.' : 'Pendiente de publicación oficial.',
+            institucion: entry.institucion,
+            permanent: Boolean(r.permanent),
+            ventana: null,
+            bucketId: r.bucketId || 'historico-rango'
+          };
+        }
+      }
+
+      if (anio >= cfg.anioFin) {
+        const ventana = formatNdTemplate(entry.currentWindowTpl, { A: anio, 'A+1': nextAnio });
+        return {
+          colKey: key,
+          colLabel,
+          anio,
+          motivo: formatNdTemplate(entry.currentTpl, { A: anio, 'A+1': nextAnio }),
+          disponibilidad: `Publicación estimada: ${ventana}.`,
+          institucion: entry.institucionActual || entry.institucion,
+          permanent: false,
+          ventana,
+          bucketId: `curso-${anio}`
+        };
+      }
+
+      return {
+        colKey: key,
+        colLabel,
+        anio,
+        motivo: formatNdTemplate(entry.fallbackTpl, { A: anio, 'A+1': nextAnio }),
+        disponibilidad: 'No existirá en esta serie oficial.',
+        institucion: entry.institucion,
+        permanent: true,
+        ventana: null,
+        bucketId: 'historico-sin-dato'
+      };
+    }
+
+    /** Resuelve resumen y desglose por motivos para el sello "100% N/D" de una columna. Puro. */
+    function resolveNdBadgeInfo(colKey, filteredRows, cfg = CONFIG) {
+      const key = canonicalNdColKey(colKey);
+      const list = Array.isArray(filteredRows) ? filteredRows.slice().sort((a, b) => (a.anio || 0) - (b.anio || 0)) : [];
+      const totalRows = list.length;
+      const missingRows = list.filter((r) => !isValidNumber(r && r[key]));
+      const missingCount = missingRows.length;
+      const cobertura = `${missingCount} de ${totalRows} filas filtradas sin dato`;
+
+      const buckets = new Map();
+      const institutions = new Set();
+      let permanentCount = 0;
+      let scheduledCount = 0;
+
+      for (const row of missingRows) {
+        const info = resolveNdCellInfo(key, row, cfg);
+        if (info.institucion) institutions.add(info.institucion);
+        if (info.permanent) permanentCount += 1;
+        else scheduledCount += 1;
+
+        if (!buckets.has(info.bucketId)) {
+          buckets.set(info.bucketId, {
+            bucketId: info.bucketId,
+            count: 0,
+            permanent: info.permanent,
+            ventana: info.ventana,
+            sampleMotivo: info.motivo
+          });
+        }
+        buckets.get(info.bucketId).count += 1;
+      }
+
+      const parts = [];
+      for (const b of buckets.values()) {
+        if (b.bucketId === 'pre-1992') {
+          parts.push(`${b.count} ${b.count === 1 ? 'fila pre-1992' : 'filas pre-1992'} (no existirá nunca)`);
+        } else if (b.permanent) {
+          parts.push(`${b.count} ${b.count === 1 ? 'fila histórica' : 'filas históricas'} (no existirá nunca)`);
+        } else {
+          parts.push(`${b.count} ${b.count === 1 ? 'año en curso' : 'años en curso'} (ventana ${b.ventana})`);
+        }
+      }
+
+      const colMeta = COLUMNS.find((c) => c.key === key);
+      return {
+        colKey: key,
+        colLabel: colMeta ? colMeta.label : key,
+        missingCount,
+        totalRows,
+        cobertura,
+        desglose: parts.length > 0 ? parts.join(' + ') : 'Sin filas filtradas.',
+        clasificacion: `Nunca se llenarán: ${permanentCount} · Con ventana de publicación: ${scheduledCount}`,
+        institucion: Array.from(institutions).join(' · ') || ((FUENTES[key] && FUENTES[key].institucion) || 'Fuente oficial'),
+        permanentCount,
+        scheduledCount
+      };
+    }
+
+    function clearTriggerAria(trigger) {
+      if (!trigger) return;
+      trigger.setAttribute('aria-expanded', 'false');
+      if (typeof trigger.removeAttribute === 'function') {
+        trigger.removeAttribute('aria-describedby');
       }
     }
 
-    function openSourcePopover(colKey, triggerBtn, isAllND) {
+    function closeSourcePopover(restoreFocus) {
+      const pop = document.getElementById('fuente-popover');
+      const active = appState.activePopover;
+      const fallbackTrigger = appState.activeSourceBtn;
+      appState.activePopover = null;
+      appState.activeSourceBtn = null;
+      appState.popoverPinned = false;
+
+      const trigger = active ? active.triggerEl : fallbackTrigger;
+      clearTriggerAria(trigger);
+      if (fallbackTrigger && fallbackTrigger !== trigger) {
+        clearTriggerAria(fallbackTrigger);
+      }
+
+      if (!pop || pop.hidden) return;
+      pop.hidden = true;
+      pop.classList.remove('source-popover--nd', 'source-popover--end');
+      if (restoreFocus && trigger && typeof trigger.focus === 'function') {
+        trigger.focus();
+      }
+    }
+
+    function renderUnifiedPopover({ kind, colKey, triggerEl, titleText, entries, pinned = true, describeTrigger = false }) {
       const pop = document.getElementById('fuente-popover');
       const titleEl = document.getElementById('fuente-popover-titulo');
       const bodyEl = document.getElementById('fuente-popover-body');
-      if (!pop || !titleEl || !bodyEl) return;
+      if (!pop || !titleEl || !bodyEl || !triggerEl) return;
 
-      if (appState.activeSourceBtn === triggerBtn && !pop.hidden) {
+      const prev = appState.activePopover;
+      if (pinned && prev && prev.triggerEl === triggerEl && !pop.hidden && appState.popoverPinned) {
         closeSourcePopover(false);
         return;
       }
-      if (appState.activeSourceBtn && appState.activeSourceBtn !== triggerBtn) {
-        appState.activeSourceBtn.setAttribute('aria-expanded', 'false');
+      if (prev && prev.triggerEl && prev.triggerEl !== triggerEl) {
+        clearTriggerAria(prev.triggerEl);
+      }
+      if (appState.activeSourceBtn && appState.activeSourceBtn !== triggerEl) {
+        clearTriggerAria(appState.activeSourceBtn);
       }
 
-      const src = FUENTES[colKey] || {};
-      titleEl.textContent = src.titulo || colKey;
-      const entries = [
-        ['Institución', src.institucion || 'N/D'],
-        ['Serie', src.serie || 'N/D'],
-        ['Fórmula / criterio', src.formula || 'N/D'],
-        ['URL oficial', src.url || 'N/D']
-      ];
-      if (isAllND) {
-        entries.push(['Estado en selección', '100% N/D para el rango o filtros actuales (sin dato oficial publicado o aplicable en este corte).']);
-      }
-
+      titleEl.textContent = titleText;
       const frag = document.createDocumentFragment();
       for (const [k, v] of entries) {
         const dt = document.createElement('dt');
@@ -1755,9 +2090,87 @@
         frag.appendChild(dd);
       }
       bodyEl.replaceChildren(frag);
+
+      const isNd = kind === 'nd-cell' || kind === 'nd-badge';
+      const colIdx = COLUMNS.findIndex((c) => c.key === colKey);
+      const closeBtn = document.getElementById('btn-cerrar-popover');
+      if (closeBtn) {
+        closeBtn.setAttribute('aria-label', isNd ? 'Cerrar globo informativo N/D' : 'Cerrar detalle de fuente');
+      }
+      if (isNd) pop.classList.add('source-popover--nd');
+      else pop.classList.remove('source-popover--nd');
+      if (colIdx >= 7) pop.classList.add('source-popover--end');
+      else pop.classList.remove('source-popover--end');
+
       pop.hidden = false;
-      triggerBtn.setAttribute('aria-expanded', 'true');
-      appState.activeSourceBtn = triggerBtn;
+      triggerEl.setAttribute('aria-expanded', 'true');
+      if (describeTrigger) {
+        triggerEl.setAttribute('aria-describedby', 'fuente-popover');
+      }
+      appState.activePopover = { kind, colKey, triggerEl };
+      appState.activeSourceBtn = triggerEl;
+      appState.popoverPinned = Boolean(pinned);
+    }
+
+    function openSourcePopover(colKey, triggerBtn, isAllND) {
+      const src = FUENTES[colKey] || {};
+      const entries = [
+        ['Institución', src.institucion || 'N/D'],
+        ['Serie', src.serie || 'N/D'],
+        ['Fórmula / criterio', src.formula || 'N/D'],
+        ['URL oficial', src.url || 'N/D']
+      ];
+      if (isAllND) {
+        const badgeInfo = resolveNdBadgeInfo(colKey, appState.renderedTableRows, CONFIG);
+        entries.push(['Estado en selección', `${badgeInfo.cobertura} (${badgeInfo.desglose}).`]);
+      }
+      renderUnifiedPopover({
+        kind: 'source',
+        colKey,
+        triggerEl: triggerBtn,
+        titleText: src.titulo || colKey,
+        entries,
+        pinned: true,
+        describeTrigger: false
+      });
+    }
+
+    function openNdCellPopover(colKey, anio, triggerEl, pinned = true) {
+      const row = appState.renderedTableRows.find((r) => r && r.anio === anio) ||
+        appState.allData.find((r) => r && r.anio === anio) ||
+        { anio };
+      const info = resolveNdCellInfo(colKey, row, CONFIG);
+      renderUnifiedPopover({
+        kind: 'nd-cell',
+        colKey: info.colKey,
+        triggerEl,
+        titleText: `Dato N/D — ${info.colLabel} (${info.anio})`,
+        entries: [
+          ['Por qué falta', info.motivo],
+          ['Disponibilidad', info.disponibilidad],
+          ['Institución fuente', info.institucion]
+        ],
+        pinned,
+        describeTrigger: true
+      });
+    }
+
+    function openNdBadgePopover(colKey, triggerEl, pinned = true) {
+      const info = resolveNdBadgeInfo(colKey, appState.renderedTableRows, CONFIG);
+      renderUnifiedPopover({
+        kind: 'nd-badge',
+        colKey: info.colKey,
+        triggerEl,
+        titleText: `Columna 100% N/D — ${info.colLabel}`,
+        entries: [
+          ['Cobertura en filtro', info.cobertura],
+          ['Desglose de motivos', info.desglose],
+          ['Clasificación', info.clasificacion],
+          ['Institución fuente', info.institucion]
+        ],
+        pinned,
+        describeTrigger: true
+      });
     }
 
     function renderTable(rows = appState.filteredData) {
@@ -1768,7 +2181,9 @@
       if (!thead || !tbody) return;
 
       closeSourcePopover(false);
+      appState.currentNdCells = [];
       const sorted = sortRows(rows, appState.sortKey, appState.sortDir, CONFIG.locale);
+      appState.renderedTableRows = sorted;
       const headRow = document.createElement('tr');
 
       for (const col of COLUMNS) {
@@ -1820,9 +2235,14 @@
         th.appendChild(inner);
 
         if (isAllND) {
-          const ndBadge = document.createElement('span');
+          const ndBadge = document.createElement('button');
+          ndBadge.type = 'button';
           ndBadge.className = 'col-nd-badge';
           ndBadge.textContent = '100% N/D';
+          ndBadge.setAttribute('data-nd-badge', col.key);
+          ndBadge.setAttribute('aria-controls', 'fuente-popover');
+          ndBadge.setAttribute('aria-expanded', 'false');
+          ndBadge.setAttribute('aria-label', `100% N/D en ${col.label}: ver motivos y conteo`);
           th.appendChild(ndBadge);
         }
         headRow.appendChild(th);
@@ -1849,6 +2269,7 @@
 
       const pageRows = paged.pageRows;
       const bodyFrag = document.createDocumentFragment();
+      const ndCellsInPage = [];
 
       for (const row of pageRows) {
         const tr = document.createElement('tr');
@@ -1860,10 +2281,17 @@
           if (col.align === 'right') td.classList.add('num');
           if (textVal === 'N/D') {
             td.classList.add('cell-nd');
+            td.setAttribute('data-nd-cell', '1');
+            td.setAttribute('data-nd-col', col.key);
+            td.setAttribute('data-nd-anio', String(row.anio));
+            td.setAttribute('aria-controls', 'fuente-popover');
+            td.setAttribute('aria-expanded', 'false');
+            td.setAttribute('aria-label', `${col.label} ${row.anio}: N/D, ver por qué falta y disponibilidad`);
+            ndCellsInPage.push(td);
           } else if (col.signed && isValidNumber(rawVal)) {
             td.classList.add(rawVal >= 0 ? 'cell-pos' : 'cell-neg');
           }
-          if (col.key === 'anio' && row.nota) {
+          if (col.key === 'anio' && row.nota && textVal !== 'N/D') {
             td.title = row.nota;
           } else if ((col.key === 'gobierno' || col.key === 'decada') && textVal !== 'N/D') {
             td.title = textVal;
@@ -1872,6 +2300,18 @@
         }
         bodyFrag.appendChild(tr);
       }
+
+      if (ndCellsInPage.length > 0) {
+        let activeIdx = ndCellsInPage.findIndex(
+          (el) => `${el.getAttribute('data-nd-anio')}:${el.getAttribute('data-nd-col')}` === appState.rovingNdKey
+        );
+        if (activeIdx < 0) activeIdx = 0;
+        for (let i = 0; i < ndCellsInPage.length; i += 1) {
+          ndCellsInPage[i].setAttribute('tabindex', i === activeIdx ? '0' : '-1');
+        }
+        appState.rovingNdKey = `${ndCellsInPage[activeIdx].getAttribute('data-nd-anio')}:${ndCellsInPage[activeIdx].getAttribute('data-nd-col')}`;
+      }
+      appState.currentNdCells = ndCellsInPage;
       tbody.replaceChildren(bodyFrag);
     }
 
@@ -2863,16 +3303,150 @@
       renderConclusions(appState.filteredData, appState.allData);
     }
 
+    function findNdTrigger(target, stopEl) {
+      let cur = target;
+      while (cur && cur !== stopEl) {
+        if (typeof cur.getAttribute === 'function') {
+          if (cur.getAttribute('data-nd-cell') === '1') return { kind: 'nd-cell', el: cur };
+          if (cur.getAttribute('data-nd-badge')) return { kind: 'nd-badge', el: cur };
+        }
+        cur = cur.parentNode;
+      }
+      return null;
+    }
+
+    function setRovingNdFocus(nextCell) {
+      const cells = appState.currentNdCells;
+      if (!nextCell || !Array.isArray(cells) || cells.length === 0) return;
+      for (const cell of cells) {
+        cell.setAttribute('tabindex', cell === nextCell ? '0' : '-1');
+      }
+      appState.rovingNdKey = `${nextCell.getAttribute('data-nd-anio')}:${nextCell.getAttribute('data-nd-col')}`;
+      if (typeof nextCell.focus === 'function') {
+        nextCell.focus();
+      }
+    }
+
+    function findVerticalNdCell(cells, currentIdx, direction) {
+      const curr = cells[currentIdx];
+      if (!curr) return null;
+      const col = curr.getAttribute('data-nd-col');
+      const anio = curr.getAttribute('data-nd-anio');
+      for (let step = 1; step < cells.length; step += 1) {
+        const idx = (currentIdx + direction * step + cells.length) % cells.length;
+        const cand = cells[idx];
+        if (cand.getAttribute('data-nd-col') === col && cand.getAttribute('data-nd-anio') !== anio) {
+          return cand;
+        }
+      }
+      return cells[(currentIdx + direction + cells.length) % cells.length];
+    }
+
     function setupTableInteractions() {
       const btnCerrarPop = document.getElementById('btn-cerrar-popover');
       if (btnCerrarPop) {
         btnCerrarPop.addEventListener('click', () => closeSourcePopover(true));
       }
+
+      const wrapEl = document.getElementById('tabla-wrap');
+      if (wrapEl) {
+        wrapEl.addEventListener('click', (ev) => {
+          const hit = findNdTrigger(ev.target, wrapEl);
+          if (!hit) return;
+          ev.stopPropagation();
+          if (hit.kind === 'nd-cell') {
+            setRovingNdFocus(hit.el);
+            openNdCellPopover(
+              hit.el.getAttribute('data-nd-col'),
+              Number(hit.el.getAttribute('data-nd-anio')),
+              hit.el,
+              true
+            );
+          } else if (hit.kind === 'nd-badge') {
+            openNdBadgePopover(hit.el.getAttribute('data-nd-badge'), hit.el, true);
+          }
+        });
+
+        wrapEl.addEventListener('mouseover', (ev) => {
+          if (appState.popoverPinned) return;
+          const hit = findNdTrigger(ev.target, wrapEl);
+          if (!hit) return;
+          if (appState.activePopover && appState.activePopover.triggerEl === hit.el) return;
+          if (hit.kind === 'nd-cell') {
+            openNdCellPopover(
+              hit.el.getAttribute('data-nd-col'),
+              Number(hit.el.getAttribute('data-nd-anio')),
+              hit.el,
+              false
+            );
+          } else if (hit.kind === 'nd-badge') {
+            openNdBadgePopover(hit.el.getAttribute('data-nd-badge'), hit.el, false);
+          }
+        });
+
+        wrapEl.addEventListener('mouseleave', () => {
+          if (!appState.popoverPinned) {
+            closeSourcePopover(false);
+          }
+        });
+
+        wrapEl.addEventListener('keydown', (ev) => {
+          const hit = findNdTrigger(ev.target, wrapEl);
+          if (!hit) return;
+          if (hit.kind === 'nd-cell') {
+            const cells = appState.currentNdCells;
+            const idx = cells.indexOf(hit.el);
+            if (idx >= 0 && cells.length > 0) {
+              if (ev.key === 'ArrowRight') {
+                ev.preventDefault();
+                setRovingNdFocus(cells[(idx + 1) % cells.length]);
+                return;
+              }
+              if (ev.key === 'ArrowLeft') {
+                ev.preventDefault();
+                setRovingNdFocus(cells[(idx - 1 + cells.length) % cells.length]);
+                return;
+              }
+              if (ev.key === 'ArrowDown') {
+                ev.preventDefault();
+                setRovingNdFocus(findVerticalNdCell(cells, idx, 1));
+                return;
+              }
+              if (ev.key === 'ArrowUp') {
+                ev.preventDefault();
+                setRovingNdFocus(findVerticalNdCell(cells, idx, -1));
+                return;
+              }
+              if (ev.key === 'Home') {
+                ev.preventDefault();
+                setRovingNdFocus(cells[0]);
+                return;
+              }
+              if (ev.key === 'End') {
+                ev.preventDefault();
+                setRovingNdFocus(cells[cells.length - 1]);
+                return;
+              }
+            }
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              openNdCellPopover(
+                hit.el.getAttribute('data-nd-col'),
+                Number(hit.el.getAttribute('data-nd-anio')),
+                hit.el,
+                true
+              );
+            }
+          }
+        });
+      }
+
       document.addEventListener('click', (ev) => {
         const pop = document.getElementById('fuente-popover');
-        if (pop && !pop.hidden && !pop.contains(ev.target)) {
-          closeSourcePopover(false);
-        }
+        if (!pop || pop.hidden) return;
+        const activeTrigger = appState.activePopover ? appState.activePopover.triggerEl : appState.activeSourceBtn;
+        if (pop.contains(ev.target) || (activeTrigger && activeTrigger.contains(ev.target))) return;
+        closeSourcePopover(false);
       });
 
       const searchInput = document.getElementById('input-buscar');
